@@ -6,19 +6,15 @@ import 'package:docautomations/repositories/prescription_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-
 import 'package:docautomations/controllers/add_prescription_controller.dart';
 import 'package:docautomations/datamodels/master/patient.dart';
 
 import 'package:docautomations/datamodels/master/patient_doctor.dart';
 import 'package:docautomations/datamodels/master/patient_mode.dart';
 
-
-
 import 'package:docautomations/screens/prescription/add_prescription.dart';
-import  'package:docautomations/datamodels/prescriptionData.dart';
+import 'package:docautomations/datamodels/prescriptionData.dart';
 import 'package:docautomations/datamodels/master/master_data.dart';
-
 
 import 'dart:typed_data';
 
@@ -27,9 +23,7 @@ import 'package:docautomations/device_assets/asset_manager.dart';
 import 'package:docautomations/services/prescription_pdf_service.dart';
 import 'package:docautomations/widgets/print_preview_screen.dart';
 
-
 class PatientPrescriptionScreen extends StatefulWidget {
-
   final PatientMode mode;
 
   final Patient? patient;
@@ -40,127 +34,92 @@ class PatientPrescriptionScreen extends StatefulWidget {
 
   final MasterData masterData;
 
-
-  
-
-
   const PatientPrescriptionScreen({
-  super.key,
-  required this.mode,
-  this.patient,
-  this.patientDoctor,
-   this.prescription,
-  required this.masterData,
+    super.key,
+    required this.mode,
+    this.patient,
+    this.patientDoctor,
+    this.prescription,
+    required this.masterData,
   });
-
 
   @override
   State<PatientPrescriptionScreen> createState() =>
       _PatientPrescriptionScreenState();
-
 }
 
-
-class _PatientPrescriptionScreenState
-    extends State<PatientPrescriptionScreen> {
-
+class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   late final AddPrescriptionController controller;
 
   late final PrescriptionPdfService pdfService;
-
 
   bool _initialized = false;
 
   String? _selectedBloodGroup;
 
   static const List<String> _bloodGroups = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
-];
+    "A+",
+    "A-",
+    "B+",
+    "B-",
+    "AB+",
+    "AB-",
+    "O+",
+    "O-",
+  ];
   //-------------------------------------------------------------------------
   // Controllers for NEW patient master data
   //-------------------------------------------------------------------------
 
-  final _firstNameController =
-      TextEditingController();
+  final _firstNameController = TextEditingController();
 
-  final _middleNameController =
-      TextEditingController();
+  final _middleNameController = TextEditingController();
 
-  final _lastNameController =
-      TextEditingController();
+  final _lastNameController = TextEditingController();
 
-  final _dobController =
-      TextEditingController();
+  final _dobController = TextEditingController();
 
-  final _mobileController =
-      TextEditingController();
+  final _mobileController = TextEditingController();
 
-  final _loginEmailController =
-      TextEditingController();
+  final _loginEmailController = TextEditingController();
 
-  final _address1Controller =
-      TextEditingController();
+  final _address1Controller = TextEditingController();
 
-  final _guardianPPIDController =
-    TextEditingController();
+  final _guardianPPIDController = TextEditingController();
 
-  final _address2Controller =
-      TextEditingController();
+  final _address2Controller = TextEditingController();
 
-  final _cityController =
-      TextEditingController();
+  final _cityController = TextEditingController();
 
-  final _stateController =
-      TextEditingController();
+  final _stateController = TextEditingController();
 
-  final _pinCodeController =
-      TextEditingController();
-
+  final _pinCodeController = TextEditingController();
 
   //-------------------------------------------------------------------------
   // Consultation controllers
   //-------------------------------------------------------------------------
 
-  final _chiefComplaintController =
-      TextEditingController();
+  final _chiefComplaintController = TextEditingController();
 
-  final _examinationController =
-      TextEditingController();
+  final _examinationController = TextEditingController();
 
-  final _diagnosisController =
-      TextEditingController();
+  final _diagnosisController = TextEditingController();
 
-  final _adviceController =
-      TextEditingController();
+  final _adviceController = TextEditingController();
 
-  final _remarksController =
-      TextEditingController();
+  final _remarksController = TextEditingController();
 
-  final _followUpDateController =
-      TextEditingController();
+  final _followUpDateController = TextEditingController();
 
-      final _heightFeetController =
-    TextEditingController();
+  final _heightFeetController = TextEditingController();
 
-final _heightInchesController =
-    TextEditingController();
+  final _heightInchesController = TextEditingController();
 
-final _weightController =
-    TextEditingController();
+  final _weightController = TextEditingController();
 
-final _systolicBPController =
-    TextEditingController();
+  final _systolicBPController = TextEditingController();
 
-final _diastolicBPController =
-    TextEditingController();
-
+  final _diastolicBPController = TextEditingController();
 
   String _gender = "Male";
 
@@ -171,179 +130,146 @@ final _diastolicBPController =
   // Selected country from MasterData
   String? _selectedCountryId;
 
+  @override
+  @override
+  void initState() {
+    super.initState();
 
- @override
-@override
-void initState() {
-  super.initState();
-
-  controller = AddPrescriptionController(
-    mode: widget.mode,
-    patient: widget.patient,
-    patientDoctor: widget.patientDoctor,
-    existingPrescription: widget.prescription,
-    prescriptionRepository:
-        context.read<PrescriptionRepository>(),
-    masterData: widget.masterData,
-  );
-
-  pdfService = PrescriptionPdfService(
-    assetManager: context.read<AssetManager>(),
-  );
-}
-
-
-void _initializeDefaultCountry() {
-  if (_selectedCountryId != null &&
-      _selectedCountryId!.isNotEmpty) {
-    return;
-  }
-
-  for (final country in widget.masterData.countries) {
-    if (country.countryName.toLowerCase() == "india") {
-      _selectedCountryId = country.id;
-      return;
-    }
-  }
-}
-
-Future<void> _loadGuardianDetails(
-  String guardianPPID,
-) async {
-
-  final ppid =
-      guardianPPID.trim().toUpperCase();
-
-  if (ppid.isEmpty) {
-    return;
-  }
-
-  try {
-
-    final repository =
-        context.read<PatientRepository>();
-
-    final result =
-        await repository.findPatientByPpid(
-      ppid,
+    controller = AddPrescriptionController(
+      mode: widget.mode,
+      patient: widget.patient,
+      patientDoctor: widget.patientDoctor,
+      existingPrescription: widget.prescription,
+      prescriptionRepository: context.read<PrescriptionRepository>(),
+      masterData: widget.masterData,
     );
 
-    if (!mounted) {
+    pdfService = PrescriptionPdfService(
+      assetManager: context.read<AssetManager>(),
+    );
+  }
+
+  void _initializeDefaultCountry() {
+    if (_selectedCountryId != null && _selectedCountryId!.isNotEmpty) {
       return;
     }
 
-    if (!result.success) {
+    for (final country in widget.masterData.countries) {
+      if (country.countryName.toLowerCase() == "india") {
+        _selectedCountryId = country.id;
+        return;
+      }
+    }
+  }
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            result.message.isNotEmpty
-                ? result.message
-                : "Guardian not found.",
-          ),
-        ),
+  Future<void> _loadGuardianDetails(
+    String guardianPPID,
+  ) async {
+    final ppid = guardianPPID.trim().toUpperCase();
+
+    if (ppid.isEmpty) {
+      return;
+    }
+
+    try {
+      final repository = context.read<PatientRepository>();
+
+      final result = await repository.findPatientByPpid(
+        ppid,
       );
 
-      return;
-    }
+      if (!mounted) {
+        return;
+      }
 
-    if (result.data
-        is! PatientSearchResult) {
+      if (!result.success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message.isNotEmpty
+                  ? result.message
+                  : "Guardian not found.",
+            ),
+          ),
+        );
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
+        return;
+      }
+
+      if (result.data is! PatientSearchResult) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Invalid guardian information received.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      final searchResult = result.data as PatientSearchResult;
+
+      final guardian = searchResult.patient;
+
+      if (guardian == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Guardian not found.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      _populateFromGuardian(
+        guardian,
+      );
+    } catch (error) {
+      debugPrint(
+        "GUARDIAN PPID LOOKUP ERROR: $error",
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            "Invalid guardian information received.",
+            "Unable to retrieve guardian information.",
           ),
         ),
       );
-
-      return;
     }
-
-    final searchResult =
-        result.data as PatientSearchResult;
-
-    final guardian =
-        searchResult.patient;
-
-    if (guardian == null) {
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Guardian not found.",
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    _populateFromGuardian(
-      guardian,
-    );
-
-  } catch (error) {
-
-    debugPrint(
-      "GUARDIAN PPID LOOKUP ERROR: $error",
-    );
-
-    if (!mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Unable to retrieve guardian information.",
-        ),
-      ),
-    );
   }
-}
 
+  void _populateFromGuardian(
+    Patient guardian,
+  ) {
+    setState(() {
+      _mobileController.text = guardian.mobile;
 
-void _populateFromGuardian(
-  Patient guardian,
-) {
+      _loginEmailController.text = guardian.loginEmail;
 
-  setState(() {
+      _address1Controller.text = guardian.addressLine1;
 
-    _mobileController.text =
-        guardian.mobile;
+      _address2Controller.text = guardian.addressLine2;
 
-    _loginEmailController.text =
-        guardian.loginEmail;
+      _cityController.text = guardian.city;
 
-    _address1Controller.text =
-        guardian.addressLine1;
+      _stateController.text = guardian.state;
 
-    _address2Controller.text =
-        guardian.addressLine2;
+      _pinCodeController.text = guardian.pinCode;
 
-    _cityController.text =
-        guardian.city;
-
-    _stateController.text =
-        guardian.state;
-
-    _pinCodeController.text =
-        guardian.pinCode;
-
-    _selectedCountryId =
-        guardian.countryId;
-  });
-}
+      _selectedCountryId = guardian.countryId;
+    });
+  }
 
   @override
   void didChangeDependencies() {
-
     super.didChangeDependencies();
 
     if (_initialized) {
@@ -353,14 +279,10 @@ void _populateFromGuardian(
     _initialized = true;
 
     _initialize();
-
   }
 
-
   Future<void> _initialize() async {
-
     try {
-
       await controller.initialize();
 
       if (!mounted) {
@@ -370,16 +292,12 @@ void _populateFromGuardian(
       _populateScreenFromController();
 
       if (widget.mode == PatientMode.newPatient &&
-    (_selectedCountryId == null ||
-        _selectedCountryId!.isEmpty)) {
-  _initializeDefaultCountry();
-}
+          (_selectedCountryId == null || _selectedCountryId!.isEmpty)) {
+        _initializeDefaultCountry();
+      }
 
       setState(() {});
-
-    }
-    catch (error) {
-
+    } catch (error) {
       if (!mounted) {
         return;
       }
@@ -391,119 +309,74 @@ void _populateFromGuardian(
           ),
         ),
       );
-
     }
-
   }
-
 
   //-------------------------------------------------------------------------
   // Populate UI
   //-------------------------------------------------------------------------
 
   void _populateScreenFromController() {
-
-    final patient =
-        controller.currentPatient;
-
+    final patient = controller.currentPatient;
 
     if (patient != null) {
+      _firstNameController.text = patient.firstName;
 
-      _firstNameController.text =
-          patient.firstName;
+      _middleNameController.text = patient.middleName;
 
-      _middleNameController.text =
-          patient.middleName;
+      _lastNameController.text = patient.lastName;
 
-      _lastNameController.text =
-          patient.lastName;
+      _guardianPPIDController.text = patient.guardianPPID ?? "";
 
-      _guardianPPIDController.text =
-          patient.guardianPPID ?? "";
+      _mobileController.text = patient.mobile;
 
-      _mobileController.text =
-          patient.mobile;
+      _loginEmailController.text = patient.loginEmail;
 
-      _loginEmailController.text =
-          patient.loginEmail;
+      _address1Controller.text = patient.addressLine1;
 
-      _address1Controller.text =
-          patient.addressLine1;
+      _address2Controller.text = patient.addressLine2;
 
-      _address2Controller.text =
-          patient.addressLine2;
+      _cityController.text = patient.city;
 
-      _cityController.text =
-          patient.city;
+      _stateController.text = patient.state;
 
-      _stateController.text =
-          patient.state;
+      _pinCodeController.text = patient.pinCode;
 
-      _pinCodeController.text =
-          patient.pinCode;
+      _gender = patient.gender;
 
-      _gender =
-          patient.gender;
-
-      _dob =
-          patient.dob;
+      _dob = patient.dob;
 
       if (_dob != null) {
-
-        _dobController.text =
-            _formatDate(_dob!);
-
+        _dobController.text = _formatDate(_dob!);
       }
 
-      _selectedCountryId =
-    patient.countryId;
-
+      _selectedCountryId = patient.countryId;
     }
 
+    final prescription = controller.prescription;
 
-    final prescription =
-        controller.prescription;
+    _chiefComplaintController.text = prescription.chiefComplaint;
 
+    _examinationController.text = prescription.examination;
 
-    _chiefComplaintController.text =
-        prescription.chiefComplaint;
+    _diagnosisController.text = prescription.diagnosis;
 
-    _examinationController.text =
-        prescription.examination;
+    _adviceController.text = prescription.advice;
 
-    _diagnosisController.text =
-        prescription.diagnosis;
+    _remarksController.text = prescription.remarks;
 
-    _adviceController.text =
-        prescription.advice;
-
-    _remarksController.text =
-        prescription.remarks;
-
-
-    _followUpDate =
-        prescription.followUpDate;
-
+    _followUpDate = prescription.followUpDate;
 
     if (_followUpDate != null) {
-
-      _followUpDateController.text =
-          _formatDate(_followUpDate!);
-
+      _followUpDateController.text = _formatDate(_followUpDate!);
     }
-
   }
-
 
   String _formatDate(DateTime date) {
-
-    return
-        "${date.day.toString().padLeft(2, '0')}/"
+    return "${date.day.toString().padLeft(2, '0')}/"
         "${date.month.toString().padLeft(2, '0')}/"
         "${date.year}";
-
   }
-
 
   //-------------------------------------------------------------------------
   // Dispose
@@ -511,7 +384,6 @@ void _populateFromGuardian(
 
   @override
   void dispose() {
-
     controller.dispose();
 
     _firstNameController.dispose();
@@ -533,15 +405,13 @@ void _populateFromGuardian(
     _remarksController.dispose();
     _followUpDateController.dispose();
     _heightFeetController.dispose();
-_heightInchesController.dispose();
-_weightController.dispose();
-_systolicBPController.dispose();
-_diastolicBPController.dispose();
+    _heightInchesController.dispose();
+    _weightController.dispose();
+    _systolicBPController.dispose();
+    _diastolicBPController.dispose();
 
     super.dispose();
-
   }
-
 
   //-------------------------------------------------------------------------
   // Build
@@ -549,236 +419,125 @@ _diastolicBPController.dispose();
 
   @override
   Widget build(BuildContext context) {
-
     return ChangeNotifierProvider.value(
-
-      value:
+      value: controller,
+      child: Consumer<AddPrescriptionController>(
+        builder: (
+          context,
           controller,
-
-      child:
-          Consumer<AddPrescriptionController>(
-
-        builder:
-            (
-              context,
-              controller,
-              child,
-            ) {
-
+          child,
+        ) {
           if (controller.isLoading) {
-
             return const Scaffold(
-
-              body:
-                  Center(
-                child:
-                    CircularProgressIndicator(),
+              body: Center(
+                child: CircularProgressIndicator(),
               ),
-
             );
-
           }
 
-
           return Scaffold(
-
-            appBar:
-                AppBar(
-
-              title:
-                  Text(
-                widget.mode ==
-                        PatientMode.newPatient
+            appBar: AppBar(
+              title: Text(
+                widget.mode == PatientMode.newPatient
                     ? "New Prescription"
                     : "Patient Prescription",
               ),
-
             ),
-
-
-            body:
-                SafeArea(
-
-              child:
-                  SingleChildScrollView(
-
-                padding:
-                    const EdgeInsets.all(16),
-
-                child:
-                    Column(
-
-                  crossAxisAlignment:
-                      CrossAxisAlignment.stretch,
-
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-
                     _buildPatientSection(),
-
                     const SizedBox(height: 16),
-
                     _buildConsultationSection(),
-
                     const SizedBox(height: 16),
-
                     _buildMedicineSection(),
-
                     const SizedBox(height: 24),
-
                     _buildGenerateButton(),
-
                   ],
-
                 ),
-
               ),
-
             ),
-
           );
-
         },
-
       ),
-
     );
-
   }
-
 
   //-------------------------------------------------------------------------
   // Patient Section
   //-------------------------------------------------------------------------
 
   Widget _buildPatientSection() {
-
-    final isNew =
-        widget.mode ==
-            PatientMode.newPatient;
-
+    final isNew = widget.mode == PatientMode.newPatient;
 
     return Card(
-
-      child:
-          Padding(
-
-        padding:
-            const EdgeInsets.all(16),
-
-        child:
-            Column(
-
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Text(
-
-              isNew
-                  ? "Patient Details"
-                  : "Patient",
-
-              style:
-                  Theme.of(context)
-                      .textTheme
-                      .titleLarge,
-
+              isNew ? "Patient Details" : "Patient",
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-
             const SizedBox(height: 16),
-
-
             if (!isNew)
               _buildExistingPatientHeader()
             else
               _buildNewPatientForm(),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 
   //-------------------------------------------------------------------------
   // Existing patient
   //-------------------------------------------------------------------------
 
   Widget _buildExistingPatientHeader() {
-
-    final patient =
-        controller.currentPatient;
-
+    final patient = controller.currentPatient;
 
     if (patient == null) {
-
       return const Text(
         "Patient information unavailable.",
       );
-
     }
 
-
     return Column(
-
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         Row(
-
           children: [
-
             Expanded(
-
-              child:
-                  Text(
+              child: Text(
                 patient.fullName,
-
-                style:
-                    Theme.of(context)
-                        .textTheme
-                        .titleMedium,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-
             ),
-
             Chip(
-              label:
-                  Text(
-                 'PPID: ${patient.ppid}',
+              label: Text(
+                'PPID: ${patient.ppid}',
               ),
             ),
-
           ],
-
         ),
-
         const SizedBox(height: 12),
-
         _patientInfoRow(
           "DOB",
-          patient.dob == null
-              ? "-"
-              : _formatDate(patient.dob!),
+          patient.dob == null ? "-" : _formatDate(patient.dob!),
         ),
-
         _patientInfoRow(
           "Gender",
           patient.gender,
         ),
-
         _patientInfoRow(
           "Mobile",
           patient.mobile,
         ),
-
         _patientInfoRow(
           "Address",
           [
@@ -789,144 +548,96 @@ _diastolicBPController.dispose();
             patient.pinCode,
           ]
               .where(
-                (value) =>
-                    value.trim().isNotEmpty,
+                (value) => value.trim().isNotEmpty,
               )
               .join(", "),
         ),
-
       ],
-
     );
-
   }
-
 
   Widget _patientInfoRow(
     String label,
     String value,
   ) {
-
     return Padding(
-
-      padding:
-          const EdgeInsets.only(
+      padding: const EdgeInsets.only(
         bottom: 6,
       ),
-
-      child:
-          Row(
-
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           SizedBox(
-
             width: 90,
-
-            child:
-                Text(
+            child: Text(
               label,
-              style:
-                  const TextStyle(
-                fontWeight:
-                    FontWeight.w600,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
               ),
             ),
-
           ),
-
           Expanded(
-            child:
-                Text(
-              value.isEmpty
-                  ? "-"
-                  : value,
+            child: Text(
+              value.isEmpty ? "-" : value,
             ),
           ),
-
         ],
-
       ),
+    );
+  }
 
+  Future<void> _scanGuardianPPID() async {
+    FocusScope.of(context).unfocus();
+
+    final scannedPPID = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const PpidQrScannerScreen(),
+      ),
     );
 
+    if (!mounted) {
+      return;
+    }
+
+    if (scannedPPID == null || scannedPPID.trim().isEmpty) {
+      return;
+    }
+
+    final ppid = scannedPPID.trim().toUpperCase();
+
+    setState(() {
+      _guardianPPIDController.text = ppid;
+    });
+
+    await _loadGuardianDetails(
+      ppid,
+    );
   }
-
-
-Future<void> _scanGuardianPPID() async {
-
-  FocusScope.of(context).unfocus();
-
-  final scannedPPID =
-      await Navigator.of(context)
-          .push<String>(
-    MaterialPageRoute(
-      builder: (_) =>
-          const PpidQrScannerScreen(),
-    ),
-  );
-
-  if (!mounted) {
-    return;
-  }
-
-  if (scannedPPID == null ||
-      scannedPPID.trim().isEmpty) {
-    return;
-  }
-
-  final ppid =
-      scannedPPID.trim().toUpperCase();
-
-  setState(() {
-
-    _guardianPPIDController.text =
-        ppid;
-  });
-
-  await _loadGuardianDetails(
-    ppid,
-  );
-}
 
   //-------------------------------------------------------------------------
   // New Patient Form
   //-------------------------------------------------------------------------
 
   Widget _buildNewPatientForm() {
-
     return Column(
-
       children: [
-
         Row(
-
           children: [
-
             Expanded(
-              child:
-                  _textField(
+              child: _textField(
                 "First Name",
                 _firstNameController,
                 required: true,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
-              child:
-                  _textField(
+              child: _textField(
                 "Middle Name",
                 _middleNameController,
               ),
             ),
-
           ],
-
         ),
 
         _textField(
@@ -935,86 +646,54 @@ Future<void> _scanGuardianPPID() async {
           required: true,
         ),
 
-
         //Guardian PPID
 
-const SizedBox(height: 12),
+        const SizedBox(height: 12),
 
-TextFormField(
-  controller:
-      _guardianPPIDController,
-
-  enabled:
-      !controller.isLoading,
-
-  textCapitalization:
-      TextCapitalization.characters,
-
-  autocorrect: false,
-
-  onFieldSubmitted: (value) async {
-    await _loadGuardianDetails(value);
-  },
-
-  decoration: InputDecoration(
-    labelText:
-        "Guardian / Head of Family PPID",
-
-    hintText:
-        "Enter or scan PPID",
-
-    helperText:
-        "Optional. Guardian contact and address can be used for the patient.",
-
-    prefixIcon: const Icon(
-      Icons.family_restroom,
-    ),
-
-    suffixIcon: IconButton(
-      tooltip:
-          "Scan Guardian PPID",
-
-      icon: const Icon(
-        Icons.qr_code_scanner_rounded,
-      ),
-
-      onPressed:
-          controller.isLoading
-              ? null
-              : _scanGuardianPPID,
-    ),
-
-    border:
-        const OutlineInputBorder(),
-  ),
-),
+        TextFormField(
+          controller: _guardianPPIDController,
+          enabled: !controller.isLoading,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          onFieldSubmitted: (value) async {
+            await _loadGuardianDetails(value);
+          },
+          decoration: InputDecoration(
+            labelText: "Guardian / Head of Family PPID",
+            hintText: "Enter or scan PPID",
+            helperText:
+                "Optional. Guardian contact and address can be used for the patient.",
+            prefixIcon: const Icon(
+              Icons.family_restroom,
+            ),
+            suffixIcon: IconButton(
+              tooltip: "Scan Guardian PPID",
+              icon: const Icon(
+                Icons.qr_code_scanner_rounded,
+              ),
+              onPressed: controller.isLoading ? null : _scanGuardianPPID,
+            ),
+            border: const OutlineInputBorder(),
+          ),
+        ),
         Row(
-
           children: [
-
             Expanded(
-              child:
-                  _dateField(
+              child: _dateField(
                 "Date of Birth",
                 _dobController,
                 onTap: _selectDob,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
-              child:
-                  DropdownButtonFormField<String>(
+              child: DropdownButtonFormField<String>(
                 initialValue: _gender,
-                decoration:
-                    const InputDecoration(
+                decoration: const InputDecoration(
                   labelText: "Gender",
-                  border:
-                      OutlineInputBorder(),
+                  border: OutlineInputBorder(),
                 ),
-                items:
-                    const [
+                items: const [
                   DropdownMenuItem(
                     value: "Male",
                     child: Text("Male"),
@@ -1028,57 +707,39 @@ TextFormField(
                     child: Text("Other"),
                   ),
                 ],
-                onChanged:
-                    (value) {
-
+                onChanged: (value) {
                   if (value != null) {
-
                     setState(() {
                       _gender = value;
                     });
-
                   }
-
                 },
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
-              child:
-                  DropdownButtonFormField<String>(
-                initialValue:
-                    _selectedBloodGroup,
-                decoration:
-                    const InputDecoration(
+              child: DropdownButtonFormField<String>(
+                initialValue: _selectedBloodGroup,
+                decoration: const InputDecoration(
                   labelText: "Blood Group",
-                  border:
-                      OutlineInputBorder(),
+                  border: OutlineInputBorder(),
                 ),
                 items: _bloodGroups
                     .map(
-                      (bg) =>
-                          DropdownMenuItem(
+                      (bg) => DropdownMenuItem(
                         value: bg,
                         child: Text(bg),
                       ),
                     )
                     .toList(),
-                onChanged:
-                    (value) {
-
+                onChanged: (value) {
                   setState(() {
-                    _selectedBloodGroup =
-                        value;
+                    _selectedBloodGroup = value;
                   });
-
                 },
               ),
             ),
-        
           ],
-
         ),
 
         const SizedBox(height: 12),
@@ -1086,15 +747,13 @@ TextFormField(
         _textField(
           "Mobile",
           _mobileController,
-          keyboardType:
-              TextInputType.phone,
+          keyboardType: TextInputType.phone,
         ),
 
         _textField(
           "Email",
           _loginEmailController,
-          keyboardType:
-              TextInputType.emailAddress,
+          keyboardType: TextInputType.emailAddress,
         ),
 
         _textField(
@@ -1108,454 +767,296 @@ TextFormField(
         ),
 
         Row(
-
           children: [
-
             Expanded(
-              child:
-                  _textField(
+              child: _textField(
                 "City",
                 _cityController,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
-              child:
-                  _textField(
+              child: _textField(
                 "State",
                 _stateController,
               ),
             ),
-
           ],
-
         ),
-const SizedBox(height: 0),
+        const SizedBox(height: 0),
 
 // Country
-DropdownButtonFormField<String>(
-  initialValue: _selectedCountryId,
-
-  isExpanded: true,
-
-  decoration: const InputDecoration(
-    labelText: "Country *",
-    border: OutlineInputBorder(),
-  ),
-
-  items: widget.masterData.countries
-      .map(
-        (country) => DropdownMenuItem<String>(
-          value: country.id,
-
-          child: Text(
-            country.countryName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        DropdownButtonFormField<String>(
+          initialValue: _selectedCountryId,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: "Country *",
+            border: OutlineInputBorder(),
           ),
+          items: widget.masterData.countries
+              .map(
+                (country) => DropdownMenuItem<String>(
+                  value: country.id,
+                  child: Text(
+                    country.countryName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: controller.isLoading
+              ? null
+              : (value) {
+                  setState(() {
+                    _selectedCountryId = value;
+                  });
+                },
         ),
-      )
-      .toList(),
 
-  onChanged: controller.isLoading
-      ? null
-      : (value) {
-          setState(() {
-            _selectedCountryId = value;
-          });
-        },
-),
-
-const SizedBox(height: 12),
+        const SizedBox(height: 12),
         _textField(
           "PIN Code",
           _pinCodeController,
-          keyboardType:
-              TextInputType.number,
+          keyboardType: TextInputType.number,
         ),
-
       ],
-
     );
-
   }
-
 
   //-------------------------------------------------------------------------
   // Consultation
   //-------------------------------------------------------------------------
 
   Widget _buildConsultationSection() {
-
     return Card(
-
-      child:
-          Padding(
-
-        padding:
-            const EdgeInsets.all(16),
-
-        child:
-            Column(
-
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Text(
-
               "Consultation",
-
-              style:
-                  Theme.of(context)
-                      .textTheme
-                      .titleLarge,
-
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-
-           const SizedBox(height: 12),
-
-Row(
-  children: [
-    Expanded(
-      child: _textField(
-        "Height (ft)",
-        _heightFeetController,
-        keyboardType: TextInputType.number,
-      ),
-    ),
-
-    const SizedBox(width: 12),
-
-    Expanded(
-      child: _textField(
-        "Height (in)",
-        _heightInchesController,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-      ),
-    ),
-
-    const SizedBox(width: 12),
-
-    Expanded(
-      child: _textField(
-        "Weight (kg)",
-        _weightController,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-      ),
-    ),
-  ],
-),
-
-const SizedBox(height: 12),
-
-Row(
-  children: [
-    Expanded(
-      child: _textField(
-        "Systolic BP",
-        _systolicBPController,
-        keyboardType: TextInputType.number,
-      ),
-    ),
-
-    const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
-        "/",
-        style: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ),
-
-    Expanded(
-      child: _textField(
-        "Diastolic BP",
-        _diastolicBPController,
-        keyboardType: TextInputType.number,
-      ),
-    ),
-  ],
-),
-
-const SizedBox(height: 16),
-
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _textField(
+                    "Height (ft)",
+                    _heightFeetController,
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _textField(
+                    "Height (in)",
+                    _heightInchesController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _textField(
+                    "Weight (kg)",
+                    _weightController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _textField(
+                    "Systolic BP",
+                    _systolicBPController,
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    "/",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _textField(
+                    "Diastolic BP",
+                    _diastolicBPController,
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _textField(
               "Chief Complaint",
               _chiefComplaintController,
               maxLines: 3,
             ),
-
             _textField(
               "Examination",
               _examinationController,
               maxLines: 3,
             ),
-
             _textField(
               "Diagnosis",
               _diagnosisController,
               maxLines: 3,
             ),
-
             _textField(
               "Advice",
               _adviceController,
               maxLines: 3,
             ),
-
             _dateField(
               "Follow-up Date",
               _followUpDateController,
-              onTap:
-                  _selectFollowUpDate,
+              onTap: _selectFollowUpDate,
             ),
-
             _textField(
               "Remarks",
               _remarksController,
               maxLines: 3,
             ),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 
   //-------------------------------------------------------------------------
   // Medicines
   //-------------------------------------------------------------------------
 
   Widget _buildMedicineSection() {
-
     return Card(
-
-      child:
-          Padding(
-
-        padding:
-            const EdgeInsets.all(16),
-
-        child:
-            Column(
-
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
-
               children: [
-
                 Expanded(
-
-                  child:
-                      Text(
+                  child: Text(
                     "Medicines",
-
-                    style:
-                        Theme.of(context)
-                            .textTheme
-                            .titleLarge,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-
                 ),
-
                 FilledButton.icon(
-
-                  onPressed:
-                      _addMedicine,
-
-                  icon:
-                      const Icon(
+                  onPressed: _addMedicine,
+                  icon: const Icon(
                     Icons.add,
                   ),
-
-                  label:
-                      const Text(
+                  label: const Text(
                     "Add Medicine",
                   ),
-
                 ),
-
               ],
-
             ),
-
             const SizedBox(height: 12),
-
-
             if (controller.prescriptions.isEmpty)
-
               const Padding(
-
-                padding:
-                    EdgeInsets.symmetric(
+                padding: EdgeInsets.symmetric(
                   vertical: 20,
                 ),
-
-                child:
-                    Center(
-                  child:
-                      Text(
+                child: Center(
+                  child: Text(
                     "No medicines added.",
                   ),
                 ),
-
               )
             else
-
-              ...controller.prescriptions
-                  .asMap()
-                  .entries
-                  .map(
-                    (entry) =>
-                        _medicineTile(
+              ...controller.prescriptions.asMap().entries.map(
+                    (entry) => _medicineTile(
                       entry.key,
                       entry.value,
                     ),
                   ),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 
   Widget _medicineTile(
     int index,
     Prescriptiondata medicine,
   ) {
-
     return Card(
-
-      margin:
-          const EdgeInsets.only(
+      margin: const EdgeInsets.only(
         bottom: 8,
       ),
-
-      child:
-          ListTile(
-
-        title:
-            Text(
+      child: ListTile(
+        title: Text(
           medicine.drugName,
         ),
-
-        subtitle:
-            Text(
+        subtitle: Text(
           medicine.remarks,
         ),
-
-        trailing:
-            Row(
-
-          mainAxisSize:
-              MainAxisSize.min,
-
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-
             IconButton(
-
-              icon:
-                  const Icon(
+              icon: const Icon(
                 Icons.edit,
               ),
-
-              onPressed:
-                  () =>
-                      _editMedicine(
+              onPressed: () => _editMedicine(
                 index,
                 medicine,
               ),
-
             ),
-
             IconButton(
-
-              icon:
-                  const Icon(
+              icon: const Icon(
                 Icons.delete,
               ),
-
-              onPressed:
-                  () =>
-                      _deleteMedicine(
+              onPressed: () => _deleteMedicine(
                 index,
               ),
-
             ),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 
   //-------------------------------------------------------------------------
   // Add medicine
   //-------------------------------------------------------------------------
 
   Future<void> _addMedicine() async {
-
-    final result =
-        await Navigator.push(
-
+    final result = await Navigator.push(
       context,
-
       MaterialPageRoute(
-
-        builder:
-            (_) =>
-                const AddPrescription(
-          title:
-              "Add Medicine",
+        builder: (_) => const AddPrescription(
+          title: "Add Medicine",
         ),
-
       ),
-
     );
-
 
     if (result == null) {
       return;
     }
-
 
     controller.addMedicine(
       result,
     );
 
     setState(() {});
-
   }
-
 
   //-------------------------------------------------------------------------
   // Edit medicine
@@ -1565,32 +1066,19 @@ const SizedBox(height: 16),
     int index,
     Prescriptiondata medicine,
   ) async {
-
-    final result =
-        await Navigator.push(
-
+    final result = await Navigator.push(
       context,
-
       MaterialPageRoute(
-
-        builder:
-            (_) =>
-                AddPrescription(
-          title:
-              "Edit Medicine",
-          existingPrescription:
-              medicine,
+        builder: (_) => AddPrescription(
+          title: "Edit Medicine",
+          existingPrescription: medicine,
         ),
-
       ),
-
     );
-
 
     if (result == null) {
       return;
     }
-
 
     controller.updateMedicine(
       index,
@@ -1598,9 +1086,7 @@ const SizedBox(height: 16),
     );
 
     setState(() {});
-
   }
-
 
   //-------------------------------------------------------------------------
   // Delete medicine
@@ -1609,182 +1095,218 @@ const SizedBox(height: 16),
   void _deleteMedicine(
     int index,
   ) {
-
     controller.deleteMedicine(
       index,
     );
 
     setState(() {});
-
   }
 
+  double? _getHeightCm() {
+    final feetText = _heightFeetController.text.trim();
 
-double? _getHeightCm() {
-  final feetText =
-      _heightFeetController.text.trim();
+    final inchesText = _heightInchesController.text.trim();
 
-  final inchesText =
-      _heightInchesController.text.trim();
+    if (feetText.isEmpty && inchesText.isEmpty) {
+      return null;
+    }
 
-  if (feetText.isEmpty &&
-      inchesText.isEmpty) {
-    return null;
+    final feet = double.tryParse(feetText) ?? 0;
+
+    final inches = double.tryParse(inchesText) ?? 0;
+
+    if (feet < 0 || inches < 0) {
+      return null;
+    }
+
+    return ((feet * 12) + inches) * 2.54;
   }
 
-  final feet =
-      double.tryParse(feetText) ?? 0;
+  double? _getWeightKg() {
+    final value = _weightController.text.trim();
 
-  final inches =
-      double.tryParse(inchesText) ?? 0;
+    if (value.isEmpty) {
+      return null;
+    }
 
-  if (feet < 0 || inches < 0) {
-    return null;
+    return double.tryParse(value);
   }
 
-  return ((feet * 12) + inches) * 2.54;
-}
+  int? _getSystolicBP() {
+    final value = _systolicBPController.text.trim();
 
-double? _getWeightKg() {
-  final value =
-      _weightController.text.trim();
+    if (value.isEmpty) {
+      return null;
+    }
 
-  if (value.isEmpty) {
-    return null;
+    return int.tryParse(value);
   }
 
-  return double.tryParse(value);
-}
+  int? _getDiastolicBP() {
+    final value = _diastolicBPController.text.trim();
 
-int? _getSystolicBP() {
-  final value =
-      _systolicBPController.text.trim();
+    if (value.isEmpty) {
+      return null;
+    }
 
-  if (value.isEmpty) {
-    return null;
+    return int.tryParse(value);
   }
-
-  return int.tryParse(value);
-}
-int? _getDiastolicBP() {
-  final value =
-      _diastolicBPController.text.trim();
-
-  if (value.isEmpty) {
-    return null;
-  }
-
-  return int.tryParse(value);
-}
   //-------------------------------------------------------------------------
   // Generate
   //-------------------------------------------------------------------------
 
   Widget _buildGenerateButton() {
-
     return SizedBox(
-
       height: 52,
-
-      child:
-          FilledButton.icon(
-
-        onPressed:
-            controller.canGenerateNext
-                ? _generatePrescription
-                : null,
-
-        icon:
-            const Icon(
+      child: FilledButton.icon(
+        onPressed: controller.canGenerateNext ? _generatePrescription : null,
+        icon: const Icon(
           Icons.print,
         ),
-
-        label:
-            const Text(
+        label: const Text(
           "Generate Prescription",
         ),
-
       ),
-
     );
-
   }
 
-
-Patient _buildNewPatient() {
-  return Patient(
-    id: "",
-    ppid: "",
-    firstName: _firstNameController.text.trim(),
-    middleName: _middleNameController.text.trim(),
-    lastName: _lastNameController.text.trim(),
-    guardianPPID:
-      _guardianPPIDController.text
-              .trim()
-              .isEmpty
+  Patient _buildNewPatient() {
+    return Patient(
+      id: "",
+      ppid: "",
+      firstName: _firstNameController.text.trim(),
+      middleName: _middleNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      guardianPPID: _guardianPPIDController.text.trim().isEmpty
           ? null
-          : _guardianPPIDController.text
-              .trim()
-              .toUpperCase(),        
-    dob: _dob,
-    gender: _gender,
-    mobile: _mobileController.text.trim(),
-    loginEmail: _loginEmailController.text.trim(),
-    bloodGroup: _selectedBloodGroup,
-    addressLine1: _address1Controller.text.trim(),
-    addressLine2: _address2Controller.text.trim(),
-    city: _cityController.text.trim(),
-    state: _stateController.text.trim(),
-    countryId: _selectedCountryId!,
-    pinCode: _pinCodeController.text.trim(),
-  );
-}
-
-bool _validateVitals() {
-  final systolic =
-      _systolicBPController.text.trim();
-
-  final diastolic =
-      _diastolicBPController.text.trim();
-
-  if (systolic.isEmpty &&
-      diastolic.isEmpty) {
-    return true;
-  }
-
-  if (systolic.isEmpty ||
-      diastolic.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Please enter both systolic and diastolic BP.",
-        ),
-      ),
+          : _guardianPPIDController.text.trim().toUpperCase(),
+      dob: _dob,
+      gender: _gender,
+      mobile: _mobileController.text.trim(),
+      loginEmail: _loginEmailController.text.trim(),
+      bloodGroup: _selectedBloodGroup,
+      addressLine1: _address1Controller.text.trim(),
+      addressLine2: _address2Controller.text.trim(),
+      city: _cityController.text.trim(),
+      state: _stateController.text.trim(),
+      countryId: _selectedCountryId!,
+      pinCode: _pinCodeController.text.trim(),
     );
-
-    return false;
   }
 
-  return true;
-}
+  bool _validateVitals() {
+    final systolic = _systolicBPController.text.trim();
 
-  Future<void> _generatePrescription() async {
+    final diastolic = _diastolicBPController.text.trim();
 
-if (!_validateVitals()) {
-  return;
-}
-    // =========================================================================
-  // Build patient from NEW patient form
-  // =========================================================================
+    if (systolic.isEmpty && diastolic.isEmpty) {
+      return true;
+    }
 
-  if (widget.mode == PatientMode.newPatient) {
-
-    if (_firstNameController.text.trim().isEmpty ||
-        _lastNameController.text.trim().isEmpty) {
-
+    if (systolic.isEmpty || diastolic.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            "First Name and Last Name are required.",
+            "Please enter both systolic and diastolic BP.",
+          ),
+        ),
+      );
+
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _generatePrescription() async {
+    if (!_validateVitals()) {
+      return;
+    }
+
+//=========================================================================
+// Apply Latest Application Layout
+//=========================================================================
+
+    final applicationController = context.read<ApplicationController>();
+
+    final latestLayout = applicationController.prescriptionLayout;
+
+    controller.updatePrescriptionLayout(
+      latestLayout,
+    );
+
+    // =========================================================================
+    // Build patient from NEW patient form
+    // =========================================================================
+
+    if (widget.mode == PatientMode.newPatient) {
+      if (_firstNameController.text.trim().isEmpty ||
+          _lastNameController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "First Name and Last Name are required.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      if (_selectedCountryId == null || _selectedCountryId!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Please select a country.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      final patient = _buildNewPatient();
+
+      controller.setPatient(patient);
+    }
+
+    // =========================================================================
+    // Copy UI values into the prescription ViewModel
+    // =========================================================================
+
+    controller.prescription
+      ..chiefComplaint = _chiefComplaintController.text.trim()
+      ..examination = _examinationController.text.trim()
+      ..diagnosis = _diagnosisController.text.trim()
+      ..advice = _adviceController.text.trim()
+      ..remarks = _remarksController.text.trim()
+      ..followUpDate = _followUpDate
+      ..heightCm = _getHeightCm()
+      ..weightKg = _getWeightKg()
+      ..systolicBP = _getSystolicBP()
+      ..diastolicBP = _getDiastolicBP();
+
+    controller.prescription.printLetterHead = controller.printLetterhead;
+
+    // =========================================================================
+    // Persist prescription
+    // =========================================================================
+
+    final result = await controller.generatePrescription();
+
+    if (!mounted) {
+      return;
+    }
+
+    // =========================================================================
+    // Handle backend failure
+    // =========================================================================
+
+    if (!result.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.message,
           ),
         ),
       );
@@ -1792,356 +1314,221 @@ if (!_validateVitals()) {
       return;
     }
 
-     if (_selectedCountryId == null ||
-      _selectedCountryId!.isEmpty) {
+    // =========================================================================
+    // Extract backend response
+    // =========================================================================
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Please select a country.",
+    if (result.data is! Map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Prescription was saved, but PDF data was not returned.",
+          ),
         ),
-      ),
+      );
+
+      return;
+    }
+
+    final data = Map<String, dynamic>.from(
+      result.data as Map,
     );
 
-    return;
-  }
+    // =========================================================================
+    // Extract persisted snapshot
+    // =========================================================================
 
-    final patient = _buildNewPatient();
+    final snapshotJson = data["snapshot"];
 
-    controller.setPatient(patient);
-  }
-
-  // =========================================================================
-  // Copy UI values into the prescription ViewModel
-  // =========================================================================
-
-  controller.prescription
-    ..chiefComplaint =
-        _chiefComplaintController.text.trim()
-    ..examination =
-        _examinationController.text.trim()
-    ..diagnosis =
-        _diagnosisController.text.trim()
-    ..advice =
-        _adviceController.text.trim()
-    ..remarks =
-        _remarksController.text.trim()
-    ..followUpDate =
-        _followUpDate
-    ..heightCm =
-      _getHeightCm()
-
-  ..weightKg =
-      _getWeightKg()
-
-  ..systolicBP =
-      _getSystolicBP()
-
-  ..diastolicBP =
-      _getDiastolicBP();
-
-  controller.prescription.printLetterHead =
-      controller.printLetterhead;
-
-  // =========================================================================
-  // Persist prescription
-  // =========================================================================
-
-  final result =
-      await controller.generatePrescription();
-
-  if (!mounted) {
-    return;
-  }
-
-  // =========================================================================
-  // Handle backend failure
-  // =========================================================================
-
-  if (!result.success) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.message,
+    if (snapshotJson is! Map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Prescription was saved, but its snapshot was not returned.",
+          ),
         ),
-      ),
-    );
+      );
 
-    return;
-  }
+      return;
+    }
 
-  // =========================================================================
-  // Extract backend response
-  // =========================================================================
-
-  if (result.data is! Map) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Prescription was saved, but PDF data was not returned.",
-        ),
-      ),
-    );
-
-    return;
-  }
-
-  final data =
+    final snapshot = PrescriptionSnapshot.fromJson(
       Map<String, dynamic>.from(
-    result.data as Map,
-  );
-
-  // =========================================================================
-  // Extract persisted snapshot
-  // =========================================================================
-
-  final snapshotJson =
-      data["snapshot"];
-
-  if (snapshotJson is! Map) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Prescription was saved, but its snapshot was not returned.",
-        ),
+        snapshotJson,
       ),
     );
 
-    return;
-  }
+    // =========================================================================
+    // Prescription date
+    // =========================================================================
 
-  final snapshot =
-      PrescriptionSnapshot.fromJson(
-    Map<String, dynamic>.from(
-      snapshotJson,
-    ),
-  );
+    final prescriptionDate = data["prescriptionDate"]?.toString();
 
-  // =========================================================================
-  // Prescription date
-  // =========================================================================
-
-  final prescriptionDate =
-      data["prescriptionDate"]?.toString();
-
-  if (prescriptionDate == null ||
-      prescriptionDate.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Prescription was saved, but its date was not returned.",
+    if (prescriptionDate == null || prescriptionDate.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Prescription was saved, but its date was not returned.",
+          ),
         ),
-      ),
-    );
+      );
 
-    return;
-  }
+      return;
+    }
 
-  // // =========================================================================
-  // // Prescription QR
-  // // =========================================================================
-  // //
-  // // The backend can later return a secure QR URL/token here.
-  // //
-  // // Example:
-  // //
-  // // https://prescriptor.app/r/abc123
-  // //
-  // // We intentionally do NOT put the prescription JSON into the QR code.
-  // // =========================================================================
+    // // =========================================================================
+    // // Prescription QR
+    // // =========================================================================
+    // //
+    // // The backend can later return a secure QR URL/token here.
+    // //
+    // // Example:
+    // //
+    // // https://prescriptor.app/r/abc123
+    // //
+    // // We intentionally do NOT put the prescription JSON into the QR code.
+    // // =========================================================================
 
-  // final prescriptionQrData =
-  //     data["prescriptionQrData"]?.toString();
+    // final prescriptionQrData =
+    //     data["prescriptionQrData"]?.toString();
 
-  // =========================================================================
+    // =========================================================================
 // Patient QR
 // =========================================================================
 //
 // The QR code contains only the patient's PPID.
 // No prescription, diagnosis, medicine, or clinical data is stored in QR.
 // =========================================================================
-debugPrint(
-  "QR PPID = [${snapshot.patient.ppid}]",
-);
-final prescriptionQrData =
-    _buildPatientQrData(
-  snapshot.patient.ppid,
-);
+    debugPrint(
+      "QR PPID = [${snapshot.patient.ppid}]",
+    );
+    final prescriptionQrData = _buildPatientQrData(
+      snapshot.patient.ppid,
+    );
 
-  // =========================================================================
-  // Generate PDF
-  // =========================================================================
+    // =========================================================================
+    // Generate PDF
+    // =========================================================================
 
-  try {
+    try {
+      // final applicationController =
+      // context.read<ApplicationController>();
 
-    final applicationController =
-    context.read<ApplicationController>();
+      final doctorId = applicationController.currentDoctorId;
 
-final doctorId = applicationController.currentDoctorId;
+      final doctorProfile = applicationController.masterData.doctorProfile;
 
-final doctorProfile =
-    applicationController.masterData.doctorProfile;
+      if (doctorId == null || doctorId.isEmpty) {
+        throw Exception('Doctor ID is not available.');
+      }
 
-if (doctorId == null || doctorId.isEmpty) {
-  throw Exception('Doctor ID is not available.');
-}
+      final Uint8List pdfBytes = await pdfService.generatePrescriptionPdf(
+        doctorId: doctorId,
+        doctorProfile: doctorProfile,
+        snapshot: snapshot,
+        selectedTheme: latestLayout.selectedTheme,
+        prescriptionQrData: prescriptionQrData,
+        prescriptionDate: _formatPrescriptionDate(
+          prescriptionDate,
+        ),
+      );
 
-    final Uint8List pdfBytes =
-        await pdfService.generatePrescriptionPdf(
-          doctorId: doctorId,
-          doctorProfile: doctorProfile,
-      snapshot: snapshot,
+      if (!mounted) {
+        return;
+      }
 
-      selectedTheme:
-          
-               widget.masterData
-              .prescriptionLayout
-              .selectedTheme,
+      // =========================================================================
+      // Open Print Preview
+      // =========================================================================
 
-      prescriptionQrData:
-          prescriptionQrData,
-
-      prescriptionDate:
-          _formatPrescriptionDate(
-            prescriptionDate,
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PrintPreviewScreen(
+            pdfBytes: pdfBytes,
           ),
-    );
-
-    if (!mounted) {
-      return;
-    }
-
-    // =========================================================================
-    // Open Print Preview
-    // =========================================================================
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            PrintPreviewScreen(
-          pdfBytes: pdfBytes,
         ),
-      ),
-    );
-  } catch (error) {
-    if (!mounted) {
-      return;
-    }
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          "Unable to generate prescription PDF: $error",
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            "Unable to generate prescription PDF: $error",
+          ),
         ),
-      ),
-    );
-  }
-}
-
-String _buildPatientQrData(
-  String ppid,
-) {
-  return ppid.trim();
-}
-
-String _formatPrescriptionDate(
-  String value,
-) {
-  final date =
-      DateTime.tryParse(value);
-
-  if (date == null) {
-    return value;
+      );
+    }
   }
 
-  return _formatDate(date);
-}
+  String _buildPatientQrData(
+    String ppid,
+  ) {
+    return ppid.trim();
+  }
+
+  String _formatPrescriptionDate(
+    String value,
+  ) {
+    final date = DateTime.tryParse(value);
+
+    if (date == null) {
+      return value;
+    }
+
+    return _formatDate(date);
+  }
   //-------------------------------------------------------------------------
   // Date picker
   //-------------------------------------------------------------------------
 
   Future<void> _selectDob() async {
-
-    final date =
-        await showDatePicker(
-
-      context:
-          context,
-
-      firstDate:
-          DateTime(1900),
-
-      lastDate:
-          DateTime.now(),
-
-      initialDate:
-          _dob ??
-              DateTime(
-                1990,
-              ),
-
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      initialDate: _dob ??
+          DateTime(
+            1990,
+          ),
     );
-
 
     if (date == null) {
       return;
     }
 
-
     setState(() {
-
       _dob = date;
 
-      _dobController.text =
-          _formatDate(date);
-
+      _dobController.text = _formatDate(date);
     });
-
   }
 
-
   Future<void> _selectFollowUpDate() async {
-
-    final date =
-        await showDatePicker(
-
-      context:
-          context,
-
-      firstDate:
-          DateTime.now(),
-
-      lastDate:
-          DateTime.now().add(
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(
         const Duration(
           days: 3650,
         ),
       ),
-
-      initialDate:
-          _followUpDate ??
-              DateTime.now(),
-
+      initialDate: _followUpDate ?? DateTime.now(),
     );
-
 
     if (date == null) {
       return;
     }
 
-
     setState(() {
-
       _followUpDate = date;
 
-      _followUpDateController.text =
-          _formatDate(date);
-
+      _followUpDateController.text = _formatDate(date);
     });
-
   }
-
 
   //-------------------------------------------------------------------------
   // Common Text Field
@@ -2150,101 +1537,47 @@ String _formatPrescriptionDate(
   Widget _textField(
     String label,
     TextEditingController controller, {
-
     bool required = false,
-
     int maxLines = 1,
-
     TextInputType? keyboardType,
-
   }) {
-
     return Padding(
-
-      padding:
-          const EdgeInsets.only(
+      padding: const EdgeInsets.only(
         bottom: 12,
       ),
-
-      child:
-          TextFormField(
-
-        controller:
-            controller,
-
-        maxLines:
-            maxLines,
-
-        keyboardType:
-            keyboardType,
-
-        decoration:
-            InputDecoration(
-
-          labelText:
-              required
-                  ? "$label *"
-                  : label,
-
-          border:
-              const OutlineInputBorder(),
-
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: required ? "$label *" : label,
+          border: const OutlineInputBorder(),
         ),
-
       ),
-
     );
-
   }
-
 
   Widget _dateField(
     String label,
     TextEditingController controller, {
-
     required VoidCallback onTap,
-
   }) {
-
     return Padding(
-
-      padding:
-          const EdgeInsets.only(
+      padding: const EdgeInsets.only(
         bottom: 12,
       ),
-
-      child:
-          TextFormField(
-
-        controller:
-            controller,
-
-        readOnly:
-            true,
-
-        onTap:
-            onTap,
-
-        decoration:
-            InputDecoration(
-
-          labelText:
-              label,
-
-          border:
-              const OutlineInputBorder(),
-
-          suffixIcon:
-              const Icon(
+      child: TextFormField(
+        controller: controller,
+        readOnly: true,
+        onTap: onTap,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          suffixIcon: const Icon(
             Icons.calendar_today,
           ),
-
         ),
-
       ),
-
     );
-
   }
-
 }

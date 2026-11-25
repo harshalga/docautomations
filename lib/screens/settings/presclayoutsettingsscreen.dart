@@ -17,6 +17,8 @@ import 'package:docautomations/services/logger_service.dart';
 
 import 'dart:async';
 
+import 'package:docautomations/controllers/application_controller.dart';
+
 class PrescLayoutSettingsScreen extends StatefulWidget {
   const PrescLayoutSettingsScreen({super.key});
 
@@ -25,9 +27,7 @@ class PrescLayoutSettingsScreen extends StatefulWidget {
       _PrescLayoutSettingsScreenState();
 }
 
-class _PrescLayoutSettingsScreenState
-    extends State<PrescLayoutSettingsScreen> {
-
+class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
   //===========================================================================
   // Dependencies
   //===========================================================================
@@ -89,22 +89,19 @@ class _PrescLayoutSettingsScreenState
     await _loadSettings();
   }
 
+  bool get _selectedThemeIsAvailable {
+    if (_selectedThemeId == null) return true;
 
-bool get _selectedThemeIsAvailable {
-  if (_selectedThemeId == null) return true;
-
-  return _themes.any(
-    (theme) => theme.id == _selectedThemeId,
-  );
-}
+    return _themes.any(
+      (theme) => theme.id == _selectedThemeId,
+    );
+  }
   //===========================================================================
   // Load Settings
   //===========================================================================
 
   Future<void> _loadSettings() async {
     try {
-
-
       //-------------------------------------------------------------------------
 // TEMPORARY: Clear old theme cache
 //-------------------------------------------------------------------------
@@ -121,12 +118,11 @@ bool get _selectedThemeIsAvailable {
       // Load cached themes first
       //-------------------------------------------------------------------------
 
-      final cachedThemes =
-          await _themeCacheManager.loadCachedThemes();
+      final cachedThemes = await _themeCacheManager.loadCachedThemes();
 
-          await LoggerService.debug(
-  "Refreshing themes from backend...",
-);
+      await LoggerService.debug(
+        "Refreshing themes from backend...",
+      );
 
       if (!mounted) return;
 
@@ -138,8 +134,7 @@ bool get _selectedThemeIsAvailable {
       // Load Doctor Layout
       //-------------------------------------------------------------------------
 
-      final layoutResult =
-          await _layoutRepository.getDoctorLayout();
+      final layoutResult = await _layoutRepository.getDoctorLayout();
 
       if (!layoutResult.success) {
         throw Exception(layoutResult.message);
@@ -157,10 +152,10 @@ bool get _selectedThemeIsAvailable {
       //-------------------------------------------------------------------------
       // Refresh Themes from Backend
       //-------------------------------------------------------------------------
- LoggerService.debug("Refreshing themes from backend...");
+      LoggerService.debug("Refreshing themes from backend...");
       await _refreshThemes();
       LoggerService.debug(
-"Theme refresh completed. Available themes: ${_themes.length}");
+          "Theme refresh completed. Available themes: ${_themes.length}");
     } catch (error) {
       if (!mounted) return;
 
@@ -206,7 +201,6 @@ bool get _selectedThemeIsAvailable {
 
   Future<void> _refreshThemes() async {
     if (_refreshingThemes) return;
-     
 
     setState(() {
       _refreshingThemes = true;
@@ -227,47 +221,44 @@ bool get _selectedThemeIsAvailable {
         },
       );
 
-
-  
       unawaited(
-  LoggerService.debug(
-    "THEMES LOADED: ${themes.length}",
-  ),
-);
+        LoggerService.debug(
+          "THEMES LOADED: ${themes.length}",
+        ),
+      );
 
-for (final theme in themes) {
-  unawaited(
-    LoggerService.debug(
-      "THEME: ${theme.name}",
-    ),
-  );
+      for (final theme in themes) {
+        unawaited(
+          LoggerService.debug(
+            "THEME: ${theme.name}",
+          ),
+        );
 
-  unawaited(
-    LoggerService.debug(
-      "HEADER LENGTH: ${theme.headerBackgroundImage?.imageData.length}",
-    ),
-  );
+        unawaited(
+          LoggerService.debug(
+            "HEADER LENGTH: ${theme.headerBackgroundImage?.imageData.length}",
+          ),
+        );
 
-  unawaited(
-    LoggerService.debug(
-      "FOOTER LENGTH: ${theme.footerBackgroundImage?.imageData.length}",
-    ),
-  );
-}
+        unawaited(
+          LoggerService.debug(
+            "FOOTER LENGTH: ${theme.footerBackgroundImage?.imageData.length}",
+          ),
+        );
+      }
 
       if (!mounted) return;
 
       setState(() {
         // Update the catalogue only.
-  // Do not change _selectedThemeId here.
+        // Do not change _selectedThemeId here.
         _themes = themes;
       });
     } catch (error) {
       // Keep cached themes when the network is unavailable.
       if (_themes.isEmpty && mounted) {
         setState(() {
-          _errorMessage =
-              "Unable to load prescription themes: $error";
+          _errorMessage = "Unable to load prescription themes: $error";
         });
       }
     } finally {
@@ -300,28 +291,22 @@ for (final theme in themes) {
       final request = <String, dynamic>{
         "_id": _layout!.id,
         "doctorId": _layout!.doctorId,
-
         "headerHeightCm": _headerHeightCm,
         "footerHeightCm": _footerHeightCm,
-
         "leftMarginCm": _leftMarginCm,
         "rightMarginCm": _rightMarginCm,
         "topMarginCm": _topMarginCm,
         "bottomMarginCm": _bottomMarginCm,
-
         "pageSize": _pageSize,
-
         "printLetterHead": _printLetterHead,
         "printSignature": _printSignature,
         "showPrescriptionQRCode": _showPrescriptionQRCode,
         "showWatermark": _showWatermark,
         "showPageNumber": _showPageNumber,
-
         "selectedThemeId": _selectedThemeId,
       };
 
-      final result =
-          await _layoutRepository.updateDoctorLayout(request);
+      final result = await _layoutRepository.updateDoctorLayout(request);
 
       if (!result.success) {
         throw Exception(result.message);
@@ -329,8 +314,12 @@ for (final theme in themes) {
 
       final updatedLayout = result.data as PrescriptionLayout;
 
+      // Publish the updated layout application-wide.
+    
       if (!mounted) return;
-
+        context
+          .read<ApplicationController>()
+        .updatePrescriptionLayout(updatedLayout);
       setState(() {
         _layout = updatedLayout;
         _applyLayout(updatedLayout);
@@ -381,8 +370,7 @@ for (final theme in themes) {
     });
 
     try {
-      final result =
-          await _layoutRepository.resetDoctorLayout();
+      final result = await _layoutRepository.resetDoctorLayout();
 
       if (!result.success) {
         throw Exception(result.message);
@@ -390,7 +378,10 @@ for (final theme in themes) {
 
       final layout = result.data as PrescriptionLayout;
 
+      
+
       if (!mounted) return;
+      context.read<ApplicationController>().updatePrescriptionLayout(layout);
 
       setState(() {
         _layout = layout;
@@ -529,27 +520,19 @@ for (final theme in themes) {
           _buildWarning(_errorMessage!),
           const SizedBox(height: 16),
         ],
-
         if (!_selectedThemeIsAvailable) ...[
-  _buildWarning(
-    "Your previously selected theme is no longer available. "
-    "Please select another active theme before saving.",
-  ),
-  const SizedBox(height: 16),
-],
-
+          _buildWarning(
+            "Your previously selected theme is no longer available. "
+            "Please select another active theme before saving.",
+          ),
+          const SizedBox(height: 16),
+        ],
         _buildThemeSection(),
-
         const SizedBox(height: 24),
-
         _buildPageSection(),
-
         const SizedBox(height: 24),
-
         _buildDimensionsSection(),
-
         const SizedBox(height: 24),
-
         _buildPrintOptionsSection(),
       ],
     );
@@ -594,12 +577,11 @@ for (final theme in themes) {
           // setState(() {
           //   _selectedThemeId = theme.id;
           // });
-           if (_selectedThemeId != theme.id) {
-                setState(() {
-               _selectedThemeId = theme.id;
-              });
-              }
-
+          if (_selectedThemeId != theme.id) {
+            setState(() {
+              _selectedThemeId = theme.id;
+            });
+          }
         },
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -636,9 +618,7 @@ for (final theme in themes) {
                   ],
                 ],
               ),
-
               const SizedBox(height: 8),
-
               Row(
                 children: [
                   Expanded(
@@ -656,7 +636,6 @@ for (final theme in themes) {
                   ),
                 ],
               ),
-
               if (theme.description.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -677,7 +656,6 @@ for (final theme in themes) {
   // }) {
   //   final bytes = asset?.bytes;
 
-
   //   debugPrint("========== $label IMAGE ==========");
   // debugPrint("Asset is null: ${asset == null}");
 
@@ -686,7 +664,6 @@ for (final theme in themes) {
   //   debugPrint("Image data length: ${asset.imageData.length}");
   //   debugPrint("Image bytes length: ${asset.bytes?.length}");
   // }
-
 
   //   return Column(
   //     crossAxisAlignment: CrossAxisAlignment.start,
@@ -727,70 +704,71 @@ for (final theme in themes) {
   //     ],
   //   );
   // }
-Widget _buildThemeImage({
-  required String label,
-  required ImageAsset? asset,
-}) {
-  final bytes = asset?.bytes;
+  Widget _buildThemeImage({
+    required String label,
+    required ImageAsset? asset,
+  }) {
+    final bytes = asset?.bytes;
 
-  debugPrint("========== $label IMAGE ==========");
-debugPrint("Asset null: ${asset == null}");
-debugPrint("MIME: ${asset?.mimeType}");
-debugPrint("Base64 length: ${asset?.imageData.length}");
-debugPrint("Base64 prefix: ${asset?.imageData.substring(
-  0,
-  (asset.imageData.length).clamp(0, 20),
-)}");
-debugPrint("Decoded bytes: ${bytes?.length}");
+    debugPrint("========== $label IMAGE ==========");
+    debugPrint("Asset null: ${asset == null}");
+    debugPrint("MIME: ${asset?.mimeType}");
+    debugPrint("Base64 length: ${asset?.imageData.length}");
+    debugPrint("Base64 prefix: ${asset?.imageData.substring(
+      0,
+      (asset.imageData.length).clamp(0, 20),
+    )}");
+    debugPrint("Decoded bytes: ${bytes?.length}");
 
-if (bytes != null && bytes.length >= 8) {
-  debugPrint("Image signature: ${bytes.take(8).toList()}");
-}
+    if (bytes != null && bytes.length >= 8) {
+      debugPrint("Image signature: ${bytes.take(8).toList()}");
+    }
 
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium,
-      ),
-      const SizedBox(height: 6),
-      Container(
-        height: 95,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: Theme.of(context).dividerColor,
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: bytes == null || bytes.isEmpty
-            ? const Center(
-                child: Text("No image"),
-              )
-            : Image.memory(
-                bytes,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) {
-                  unawaited(
-                    LoggerService.error(
-                      "Failed to render $label image",
-                      error: error,
-                      stack: stackTrace,
-                    ),
-                  );
+        const SizedBox(height: 6),
+        Container(
+          height: 95,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: Theme.of(context).dividerColor,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: bytes == null || bytes.isEmpty
+              ? const Center(
+                  child: Text("No image"),
+                )
+              : Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    unawaited(
+                      LoggerService.error(
+                        "Failed to render $label image",
+                        error: error,
+                        stack: stackTrace,
+                      ),
+                    );
 
-                  return const Center(
-                    child: Icon(Icons.broken_image_outlined),
-                  );
-                },
-              ),
-      ),
-    ],
-  );
-}
+                    return const Center(
+                      child: Icon(Icons.broken_image_outlined),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPremiumBadge(bool isPremium) {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -912,8 +890,8 @@ if (bytes != null && bytes.length >= 8) {
 
           if (parsed != null && parsed >= 0) {
             onChanged(parsed);
-               }
-            },
+          }
+        },
       ),
     );
   }

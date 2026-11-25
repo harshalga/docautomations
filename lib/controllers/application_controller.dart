@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:docautomations/datamodels/response/doctor_profile.dart';
 
 import 'package:docautomations/device_assets/asset_manager.dart';
 import 'package:docautomations/device_assets/asset_type.dart';
+import 'package:docautomations/datamodels/master/prescription_layout.dart';
 
 class ApplicationController extends ChangeNotifier {
   //-------------------------------------------------------------------------
@@ -35,6 +35,8 @@ class ApplicationController extends ChangeNotifier {
 
   MasterData? _masterData;
 
+  PrescriptionLayout? _prescriptionLayout;
+
   bool _initialized = false;
 
   bool _loading = false;
@@ -59,6 +61,14 @@ class ApplicationController extends ChangeNotifier {
     }
 
     return _masterData!;
+  }
+
+  PrescriptionLayout get prescriptionLayout {
+    if (_prescriptionLayout != null) {
+      return _prescriptionLayout!;
+    }
+
+    return masterData.prescriptionLayout;
   }
 
   bool get initialized => _initialized;
@@ -90,13 +100,11 @@ class ApplicationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final updatedMasterData =
-          await initializer.initialize(
+      final updatedMasterData = await initializer.initialize(
         forceRefresh: forceRefresh,
       );
 
-      final doctorId =
-          updatedMasterData.doctorProfile.doctor.id;
+      final doctorId = updatedMasterData.doctorProfile.doctor.id;
 
       if (doctorId.trim().isEmpty) {
         throw StateError(
@@ -114,6 +122,8 @@ class ApplicationController extends ChangeNotifier {
       _currentDoctorId = doctorId;
 
       _masterData = updatedMasterData;
+
+      _prescriptionLayout = updatedMasterData.prescriptionLayout;
 
       // Load synchronized local images.
 
@@ -192,10 +202,10 @@ class ApplicationController extends ChangeNotifier {
     //         ? null
     //         : Uint8List.fromList(bytes);
     final imageBytes = bytes == null || bytes.isEmpty
-    ? null
-    : bytes is Uint8List
-        ? bytes
-        : Uint8List.fromList(bytes);
+        ? null
+        : bytes is Uint8List
+            ? bytes
+            : Uint8List.fromList(bytes);
     //----------------------------------------------------------------------
     // Step 5: Update In-Memory Image
     //----------------------------------------------------------------------
@@ -222,33 +232,53 @@ class ApplicationController extends ChangeNotifier {
   }
 
   //=========================================================================
+// Update Prescription Layout
+//=========================================================================
+
+  void updatePrescriptionLayout(
+    PrescriptionLayout layout,
+  ) {
+    if (_currentDoctorId == null) {
+      throw StateError(
+        'Application is not initialized.',
+      );
+    }
+
+    if (layout.doctorId != _currentDoctorId) {
+      throw StateError(
+        'Cannot update layout for a different doctor.',
+      );
+    }
+
+    _prescriptionLayout = layout;
+
+    notifyListeners();
+  }
+
+  //=========================================================================
   // Load Doctor Assets
   //=========================================================================
 
   Future<void> _loadDoctorAssets(
     String doctorId,
   ) async {
-    final logoBytes =
-        await assetManager.loadAsset(
+    final logoBytes = await assetManager.loadAsset(
       doctorId,
       AssetType.logo,
     );
 
-    final signatureBytes =
-        await assetManager.loadAsset(
+    final signatureBytes = await assetManager.loadAsset(
       doctorId,
       AssetType.signature,
     );
 
-    _doctorLogoBytes =
-        logoBytes == null || logoBytes.isEmpty
-            ? null
-            : Uint8List.fromList(logoBytes);
+    _doctorLogoBytes = logoBytes == null || logoBytes.isEmpty
+        ? null
+        : Uint8List.fromList(logoBytes);
 
-    _doctorSignatureBytes =
-        signatureBytes == null || signatureBytes.isEmpty
-            ? null
-            : Uint8List.fromList(signatureBytes);
+    _doctorSignatureBytes = signatureBytes == null || signatureBytes.isEmpty
+        ? null
+        : Uint8List.fromList(signatureBytes);
   }
 
   //=========================================================================
@@ -259,9 +289,7 @@ class ApplicationController extends ChangeNotifier {
     List<int>? bytes,
   ) async {
     _doctorLogoBytes =
-        bytes == null || bytes.isEmpty
-            ? null
-            : Uint8List.fromList(bytes);
+        bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
 
     notifyListeners();
   }
@@ -274,9 +302,7 @@ class ApplicationController extends ChangeNotifier {
     List<int>? bytes,
   ) async {
     _doctorSignatureBytes =
-        bytes == null || bytes.isEmpty
-            ? null
-            : Uint8List.fromList(bytes);
+        bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
 
     notifyListeners();
   }
@@ -329,6 +355,8 @@ class ApplicationController extends ChangeNotifier {
     // Clear in-memory state first.
 
     _masterData = null;
+
+    _prescriptionLayout = null;
 
     _doctorLogoBytes = null;
 
