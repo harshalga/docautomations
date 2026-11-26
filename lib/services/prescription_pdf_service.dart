@@ -347,12 +347,14 @@ pw.Widget _chiefComplaintWithVitals(
         // -------------------------------------------------------------------
 
         footer: (context) {
-          return _buildMultiPageFooter(
-            context: context,
-            footerHeight: footerHeight,
-            rightMargin: rightMargin,
-          );
-        },
+  return _buildMultiPageFooter(
+    context: context,
+    footerHeight: footerHeight,
+    rightMargin: rightMargin,
+    printLetterHead: layout.printLetterHead,
+    selectedTheme: selectedTheme,
+  );
+},
 
         // -------------------------------------------------------------------
         // FLOWING BODY
@@ -376,50 +378,112 @@ pw.Widget _chiefComplaintWithVitals(
     return document.save();
   }
 
+
+PdfColor _pdfColorFromHex(String? hexColor) {
+
+  if (hexColor == null || hexColor.trim().isEmpty) {
+    return PdfColors.black;
+  }
+
+  try {
+
+    final hex = hexColor
+        .trim()
+        .replaceFirst("#", "");
+
+    if (hex.length != 6) {
+      return PdfColors.black;
+    }
+
+    final colorValue = int.parse(
+      hex,
+      radix: 16,
+    );
+
+    return PdfColor(
+      ((colorValue >> 16) & 0xFF) / 255,
+      ((colorValue >> 8) & 0xFF) / 255,
+      (colorValue & 0xFF) / 255,
+    );
+
+  } catch (_) {
+
+    return PdfColors.black;
+
+  }
+}
   // ===========================================================================
   // MULTI-PAGE HEADER
   // ===========================================================================
 
-  pw.Widget _buildMultiPageHeader({
-    required DoctorProfile doctorProfile,
-    Uint8List? logoBytes,
-    required double headerHeight,
-    required double leftMargin,
-    required double rightMargin,
-  }) {
-    // Header artwork is drawn in PageTheme.buildBackground. This callback
-    // contains only doctor details/logo and is inset from the page edges.
-    return pw.Container(
-      height: headerHeight,
-      width: double.infinity,
-      padding: pw.EdgeInsets.only(
-        left: leftMargin + 5,
-        right: rightMargin + 5,
-        top: 5,
-        bottom: 5,
-      ),
-      child: _buildDoctorHeader(doctorProfile, logoBytes),
-    );
-  }
+  
+pw.Widget _buildMultiPageHeader({
+  required DoctorProfile doctorProfile,
+  Uint8List? logoBytes,
+  required double headerHeight,
+  required double leftMargin,
+  required double rightMargin,
+}) {
+  return pw.Container(
+    height: headerHeight,
+    width: double.infinity,
+
+    padding: pw.EdgeInsets.only(
+      // Keep doctor details clear of the left decorative artwork.
+      left: leftMargin + 55,
+
+      right: rightMargin + 12,
+
+      top: 10,
+      bottom: 8,
+    ),
+
+    child: _buildDoctorHeader(
+      doctorProfile,
+      logoBytes,
+    ),
+  );
+}
+
 
   pw.Widget _buildMultiPageFooter({
-    required pw.Context context,
-    required double footerHeight,
-    required double rightMargin,
-  }) {
-    // Footer artwork is drawn in PageTheme.buildBackground. Keep the page
-    // number inside the configured content margin.
-    return pw.Container(
-      height: footerHeight,
-      width: double.infinity,
-      alignment: pw.Alignment.bottomRight,
-      padding: pw.EdgeInsets.only(right: rightMargin + 5, bottom: 5),
-      child: pw.Text(
-        "Page ${context.pageNumber}",
-        style: const pw.TextStyle(fontSize: 8),
+  required pw.Context context,
+  required double footerHeight,
+  required double rightMargin,
+  required bool printLetterHead,
+  required PrescriptionTheme? selectedTheme,
+}) {
+
+  // Use black for the doctor's own pre-printed letterhead.
+  // Otherwise, use the selected theme's secondary colour.
+  final pageNumberColor = printLetterHead
+      ? PdfColors.black
+      : _pdfColorFromHex(
+          selectedTheme?.secondaryColor,
+        );
+
+  return pw.Container(
+    height: footerHeight,
+    width: double.infinity,
+
+    alignment: pw.Alignment.bottomRight,
+
+    padding: pw.EdgeInsets.only(
+  right: rightMargin > 20
+      ? rightMargin - 20
+      : 0,
+  bottom: 5,
+),
+
+    child: pw.Text(
+      "Page ${context.pageNumber}",
+      style: pw.TextStyle(
+        fontSize: 8,
+        color: pageNumberColor,
       ),
-    );
-  }
+    ),
+  );
+}
 
   List<pw.Widget> _buildMultiPageBody({
     required PrescriptionSnapshot snapshot,
@@ -480,11 +544,21 @@ pw.Widget _chiefComplaintWithVitals(
 //===============================================================================
 //Build Header
 //===============================================================================
+
 pw.Widget _buildDoctorHeader(
   DoctorProfile doctorProfile,
   Uint8List? logoBytes,
 ) {
   final doctor = doctorProfile.doctor;
+
+  final doctorName = doctor.doctorName.trim();
+
+  final formattedDoctorName =
+    doctorName.isEmpty
+        ? ""
+        : doctorName.toLowerCase().startsWith("dr.")
+            ? doctorName
+            : "Dr. $doctorName";
 
   final address = [
     doctor.clinicAddress,
@@ -492,36 +566,48 @@ pw.Widget _buildDoctorHeader(
     doctor.district,
     doctor.state,
     doctor.pinCode,
-  ].where((value) => value.trim().isNotEmpty).join(", ");
+  ]
+      .where((value) => value.trim().isNotEmpty)
+      .join(", ");
 
   final qualifications = [
     doctor.qualification,
     doctor.specialization,
-  ].where((value) => value.trim().isNotEmpty).join(" | ");
+  ]
+      .where((value) => value.trim().isNotEmpty)
+      .join(" | ");
 
   final contacts = [
     if (doctor.mobileNumber.trim().isNotEmpty)
       "Contact: ${doctor.mobileNumber}",
+
     if (doctor.alternateMobileNumber.trim().isNotEmpty)
       "Alt: ${doctor.alternateMobileNumber}",
+
     if (doctor.loginEmail.trim().isNotEmpty)
       doctor.loginEmail,
+
     if (doctor.website.trim().isNotEmpty)
       doctor.website,
   ].join(" | ");
 
   return pw.Row(
-    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    crossAxisAlignment: pw.CrossAxisAlignment.center,
+
     children: [
-      // ---------------------------------------------------------------
-      // DOCTOR / CLINIC INFORMATION
-      // ---------------------------------------------------------------
+
+      // ============================================================
+      // LEFT SIDE - DOCTOR / CLINIC INFORMATION
+      // ============================================================
 
       pw.Expanded(
         child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
           mainAxisAlignment: pw.MainAxisAlignment.center,
+
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+
           children: [
+
             if (doctor.clinicName.isNotEmpty)
               pw.Text(
                 doctor.clinicName,
@@ -531,60 +617,76 @@ pw.Widget _buildDoctorHeader(
                 ),
               ),
 
-            if (doctor.doctorName.isNotEmpty)
-              pw.Text(
-                doctor.doctorName,
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                ),
+            if (formattedDoctorName.isNotEmpty)
+            pw.Text(
+              formattedDoctorName,
+              style: pw.TextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
               ),
+            ),
 
             if (qualifications.isNotEmpty)
               pw.Text(
                 qualifications,
-                style: const pw.TextStyle(fontSize: 8),
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                ),
               ),
 
             if (address.isNotEmpty)
               pw.Text(
                 address,
-                style: const pw.TextStyle(fontSize: 7),
+                style: const pw.TextStyle(
+                  fontSize: 7,
+                ),
               ),
 
             if (contacts.isNotEmpty)
               pw.Text(
                 contacts,
-                style: const pw.TextStyle(fontSize: 7),
+                style: const pw.TextStyle(
+                  fontSize: 7,
+                ),
               ),
 
             if (doctor.medicalRegistrationNumber.isNotEmpty)
               pw.Text(
                 "Registration No: "
                 "${doctor.medicalRegistrationNumber}",
-                style: const pw.TextStyle(fontSize: 7),
+                style: const pw.TextStyle(
+                  fontSize: 7,
+                ),
               ),
           ],
         ),
       ),
 
-      // ---------------------------------------------------------------
-      // LOGO - TOP RIGHT
-      // ---------------------------------------------------------------
+      // ============================================================
+      // RIGHT SIDE - HOSPITAL LOGO
+      // SAME ROW AS DOCTOR DETAILS
+      // ============================================================
 
-      if (logoBytes != null)
+      if (logoBytes != null) ...[
+
+        pw.SizedBox(width: 10),
+
         pw.Container(
-          width: 60,
-          height: 60,
-          alignment: pw.Alignment.topRight,
+          width: 58,
+          height: 58,
+
+          alignment: pw.Alignment.center,
+
           child: pw.Image(
             pw.MemoryImage(logoBytes),
             fit: pw.BoxFit.contain,
           ),
         ),
+      ],
     ],
   );
 }
+
   
 
 
