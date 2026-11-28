@@ -68,6 +68,42 @@ class PatientApiService {
       response.data,
     );
   }
+
+
+  //===========================================================================
+  // Add ABHA ID To Existing Patient
+  //===========================================================================
+  //
+  // PUT /api/patients/:patientId/abha
+  //
+  // Updates only the ABHA ID.
+  // Existing PPID and MongoDB _id remain unchanged.
+  //
+  //===========================================================================
+
+  Future<Map<String, dynamic>> addPatientAbhaId({
+    required String patientId,
+    required String abhaId,
+  }) async {
+
+    final response = await _dio.put(
+
+      "$_baseEndpoint/$patientId/abha",
+
+      data: {
+        "abhaId": abhaId.trim(),
+      },
+
+    );
+
+    return Map<String, dynamic>.from(
+      response.data,
+    );
+
+  }
+
+
+
   //===========================================================================
   // Search Patients
   //===========================================================================

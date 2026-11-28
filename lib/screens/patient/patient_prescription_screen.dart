@@ -16,12 +16,13 @@ import 'package:docautomations/screens/prescription/add_prescription.dart';
 import 'package:docautomations/datamodels/prescriptionData.dart';
 import 'package:docautomations/datamodels/master/master_data.dart';
 
-import 'dart:typed_data';
-
 import 'package:docautomations/datamodels/snapshot/prescription_snapshot.dart';
 import 'package:docautomations/device_assets/asset_manager.dart';
 import 'package:docautomations/services/prescription_pdf_service.dart';
 import 'package:docautomations/widgets/print_preview_screen.dart';
+import 'package:flutter/services.dart';
+import 'dart:convert';
+
 
 class PatientPrescriptionScreen extends StatefulWidget {
   final PatientMode mode;
@@ -70,6 +71,8 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   //-------------------------------------------------------------------------
   // Controllers for NEW patient master data
   //-------------------------------------------------------------------------
+
+  final _abhaIdController = TextEditingController();
 
   final _firstNameController = TextEditingController();
 
@@ -126,6 +129,9 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   DateTime? _dob;
 
   DateTime? _followUpDate;
+
+  // null = not selected, true = Yes, false = No
+  bool? _hasAbhaId;
 
   // Selected country from MasterData
   String? _selectedCountryId;
@@ -385,7 +391,7 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   @override
   void dispose() {
     controller.dispose();
-
+    _abhaIdController.dispose();
     _firstNameController.dispose();
     _middleNameController.dispose();
     _lastNameController.dispose();
@@ -586,12 +592,122 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
     );
   }
 
+
+
+//-------------------------------------------------------------------------
+// Extract ABHA ID from ABHA Card QR content
+//-------------------------------------------------------------------------
+
+String? _extractAbhaId(String rawValue) {
+  String? hidnValue;
+
+  // First, try parsing the QR content as JSON.
+  try {
+    final decoded = jsonDecode(rawValue);
+
+    if (decoded is Map) {
+      hidnValue = decoded["hidn"]?.toString();
+    }
+  } catch (_) {
+    // Try extracting hidn from JSON-like content.
+  }
+
+  // Fallback for JSON-like content.
+  if (hidnValue == null || hidnValue.isEmpty) {
+    final match = RegExp(
+      r'"hidn"\s*:\s*"([^"]+)"',
+    ).firstMatch(rawValue);
+
+    hidnValue = match?.group(1);
+  }
+
+  // If the QR is not JSON, accept only a standalone number.
+  if (hidnValue == null || hidnValue.isEmpty) {
+    final standaloneValue = rawValue.trim();
+
+    final normalized = standaloneValue.replaceAll(
+      RegExp(r'[\s-]'),
+      '',
+    );
+
+    if (!RegExp(r'^\d{14}$').hasMatch(normalized)) {
+      return null;
+    }
+
+    return normalized;
+  }
+
+  // Normalize the hidn value.
+  final abhaId = hidnValue.replaceAll(
+    RegExp(r'[\s-]'),
+    '',
+  );
+
+  if (!RegExp(r'^\d{14}$').hasMatch(abhaId)) {
+    return null;
+  }
+
+  return abhaId;
+}
+
+
+//-------------------------------------------------------------------------
+// Scan ABHA Card QR Code
+//-------------------------------------------------------------------------
+
+Future<void> _scanAbhaCard() async {
+  FocusScope.of(context).unfocus();
+
+  final scannedValue = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) => const PpidQrScannerScreen(title: 'Scan ABHA Card',
+  instruction: 'Place the ABHA card QR code inside the frame.',
+),
+    ),
+  );
+
+  if (!mounted) {
+    return;
+  }
+
+  if (scannedValue == null || scannedValue.trim().isEmpty) {
+    return;
+  }
+
+  final abhaId = _extractAbhaId(scannedValue);
+
+  if (abhaId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Unable to extract a valid 14-digit ABHA ID. "
+          "Please scan the ABHA card again or enter it manually.",
+        ),
+      ),
+    );
+
+    return;
+  }
+
+  setState(() {
+    _hasAbhaId = true;
+    _abhaIdController.text = abhaId;
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text("ABHA ID scanned successfully."),
+    ),
+  );
+}
   Future<void> _scanGuardianPPID() async {
     FocusScope.of(context).unfocus();
 
     final scannedPPID = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => const PpidQrScannerScreen(),
+        builder: (_) => const PpidQrScannerScreen(title: 'Scan Guardian PPID',
+  instruction: 'Place the Guardian PPID QR code inside the frame.',
+),
       ),
     );
 
@@ -645,6 +761,75 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
           _lastNameController,
           required: true,
         ),
+
+        const SizedBox(height: 12),
+
+
+//-------------------------------------------------------------------------
+// ABHA ID
+//-------------------------------------------------------------------------
+
+DropdownButtonFormField<bool>(
+  initialValue: _hasAbhaId,
+  isExpanded: true,
+  decoration: const InputDecoration(
+    labelText: "Does the patient have an ABHA ID? *",
+    border: OutlineInputBorder(),
+  ),
+  hint: const Text("Select Yes or No"),
+  items: const [
+    DropdownMenuItem<bool>(
+      value: true,
+      child: Text("Yes"),
+    ),
+    DropdownMenuItem<bool>(
+      value: false,
+      child: Text("No"),
+    ),
+  ],
+  onChanged: controller.isLoading
+      ? null
+      : (value) {
+          setState(() {
+            _hasAbhaId = value;
+
+            if (value != true) {
+              _abhaIdController.clear();
+            }
+          });
+        },
+),
+
+if (_hasAbhaId == true) ...[
+  const SizedBox(height: 12),
+
+  TextFormField(
+    controller: _abhaIdController,
+    enabled: !controller.isLoading,
+    keyboardType: TextInputType.number,
+    maxLength: 14,
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+    ],
+    decoration: InputDecoration(
+      labelText: "ABHA ID *",
+      hintText: "Enter 14-digit ABHA ID",
+      helperText: "You can enter the number or scan the ABHA card.",
+      counterText: "",
+      border: const OutlineInputBorder(),
+      prefixIcon: const Icon(Icons.badge_outlined),
+      suffixIcon: IconButton(
+        tooltip: "Scan ABHA Card QR Code",
+        icon: const Icon(Icons.qr_code_scanner),
+        onPressed: controller.isLoading ? null : _scanAbhaCard,
+      ),
+    ),
+  ),
+],
+
+
+
+
 
         //Guardian PPID
 
@@ -1174,6 +1359,9 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
     return Patient(
       id: "",
       ppid: "",
+       abhaId: _hasAbhaId == true
+      ? _abhaIdController.text.trim()
+      : null,
       firstName: _firstNameController.text.trim(),
       middleName: _middleNameController.text.trim(),
       lastName: _lastNameController.text.trim(),
@@ -1252,6 +1440,38 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
         return;
       }
+
+      //-----------------------------------------------------------------
+// ABHA ID validation
+//-----------------------------------------------------------------
+
+if (_hasAbhaId == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text(
+        "Please indicate whether the patient has an ABHA ID.",
+      ),
+    ),
+  );
+
+  return;
+}
+
+if (_hasAbhaId == true) {
+  final abhaId = _abhaIdController.text.trim();
+
+  if (!RegExp(r'^\d{14}$').hasMatch(abhaId)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Please enter a valid 14-digit ABHA ID.",
+        ),
+      ),
+    );
+
+    return;
+  }
+}
 
       if (_selectedCountryId == null || _selectedCountryId!.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1399,12 +1619,14 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 // The QR code contains only the patient's PPID.
 // No prescription, diagnosis, medicine, or clinical data is stored in QR.
 // =========================================================================
-    debugPrint(
-      "QR PPID = [${snapshot.patient.ppid}]",
-    );
-    final prescriptionQrData = _buildPatientQrData(
-      snapshot.patient.ppid,
-    );
+   
+   final patientIdentifier =
+    snapshot.patient.abhaId?.trim().isNotEmpty == true
+        ? snapshot.patient.abhaId!.trim()
+        : snapshot.patient.ppid;
+
+final prescriptionQrData =
+    _buildPatientQrData(patientIdentifier);
 
     // =========================================================================
     // Generate PDF

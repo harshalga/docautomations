@@ -1,11 +1,19 @@
 
 
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
+
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class PpidQrScannerScreen extends StatefulWidget {
-  const PpidQrScannerScreen({super.key});
+  final String title;
+  final String instruction;
+
+  const PpidQrScannerScreen({
+    super.key,
+    this.title = 'Scan Patient QR Code',
+    this.instruction =
+        'Place the patient QR code inside the frame.',
+  });
 
   @override
   State<PpidQrScannerScreen> createState() =>
@@ -93,10 +101,7 @@ class _PpidQrScannerScreenState
       appBar:
           AppBar(
 
-        title:
-            const Text(
-          'Scan Patient QR Code',
-        ),
+        title: Text(widget.title),
       ),
 
 
@@ -185,24 +190,13 @@ class _PpidQrScannerScreenState
               ),
 
 
-              child:
-                  const Text(
-
-                'Place the patient QR code inside the frame.',
-
-                textAlign:
-                    TextAlign.center,
-
-                style:
-                    TextStyle(
-                  color:
-                      Colors.white,
-
-                  fontSize:
-                      15,
-
-                  fontWeight:
-                      FontWeight.w600,
+                            child: Text(
+                widget.instruction,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

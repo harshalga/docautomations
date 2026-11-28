@@ -277,6 +277,51 @@ class PatientRepository {
     }
   }
 
+
+  //-------------------------------------------------------------------------
+// ADD ABHA ID TO EXISTING PATIENT
+//-------------------------------------------------------------------------
+
+Future<OperationResult> addPatientAbhaId({
+  required String patientId,
+  required String abhaId,
+}) async {
+  try {
+    final response = await apiService.addPatientAbhaId(
+      patientId: patientId,
+      abhaId: abhaId,
+    );
+
+    if (response["success"] != true) {
+      return OperationResult.failure(
+        response["message"]?.toString() ??
+            "Unable to add ABHA ID.",
+        data: response["data"],
+      );
+    }
+
+    final data = response["data"];
+
+    if (data == null) {
+      return OperationResult.failure(
+        "Updated patient data was not returned by the server.",
+      );
+    }
+
+    return OperationResult.success(
+      response["message"]?.toString() ??
+          "ABHA ID added successfully.",
+      data: Patient.fromJson(
+        Map<String, dynamic>.from(data),
+      ),
+    );
+  } catch (error) {
+    return OperationResult.failure(
+      "Unable to add ABHA ID: $error",
+    );
+  }
+}
+
   //-------------------------------------------------------------------------
   // DELETE PATIENT
   //-------------------------------------------------------------------------

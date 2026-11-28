@@ -659,6 +659,7 @@ class AddPrescriptionController extends ChangeNotifier {
     return Patient(
       id: patient.id,
       ppid: ppid,
+      abhaId: patient.abhaId,
       firstName: patient.firstName,
       middleName: patient.middleName,
       lastName: patient.lastName,

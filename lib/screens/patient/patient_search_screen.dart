@@ -3,7 +3,7 @@ import 'package:docautomations/datamodels/master/patient_doctor.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
-
+import 'dart:convert';
 import 'package:docautomations/datamodels/master/patient.dart';
 import 'package:docautomations/repositories/patient_repository.dart';
 import 'package:docautomations/datamodels/master/patient_search_result.dart';
@@ -179,7 +179,7 @@ Future<void> _searchPatient() async {
     setState(() {
 
       _errorMessage =
-          'Please enter the patient PPID.';
+          'Please enter the Patient PPID / ABHA ID.';
 
       _foundPatient =
           null;
@@ -327,7 +327,7 @@ Future<void> _searchPatient() async {
 
 
     debugPrint(
-      'PATIENT PPID SEARCH ERROR: $error',
+      'Patient PPID / ABHA ID SEARCH ERROR: $error',
     );
 
 
@@ -358,41 +358,85 @@ Future<void> _searchPatient() async {
 
 
   
+String? _extractAbhaId(String rawValue) {
+  try {
+    final decoded = jsonDecode(rawValue);
 
+    if (decoded is Map<String, dynamic>) {
+      final hidn = decoded['hidn']?.toString();
+
+      if (hidn == null || hidn.trim().isEmpty) {
+        return null;
+      }
+
+      final abhaId = hidn.replaceAll(
+        RegExp(r'[\s-]'),
+        '',
+      );
+
+      if (!RegExp(r'^\d{14}$').hasMatch(abhaId)) {
+        return null;
+      }
+
+      return abhaId;
+    }
+  } catch (_) {
+    // QR value may be a normal PPID rather than JSON.
+  }
+
+  return null;
+}
 
   //-------------------------------------------------------------------------
   // QR SCANNER
   //-------------------------------------------------------------------------
 
   Future<void> _scanQRCode() async {
+  FocusScope.of(context).unfocus();
 
-    FocusScope.of(context).unfocus();
-
-
-    final ppid =
-        await Navigator.of(context).push<String>(
-
-      MaterialPageRoute(
-        builder: (_) =>
-            const PpidQrScannerScreen(),
+  final scannedValue = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) => const PpidQrScannerScreen(
+        title: 'Scan Patient QR Code',
+        instruction:
+            'Scan the patient PPID QR code or ABHA card QR code.',
       ),
-    );
+    ),
+  );
 
+  if (!mounted ||
+      scannedValue == null ||
+      scannedValue.trim().isEmpty) {
+    return;
+  }
 
-    if (!mounted ||
-        ppid == null ||
-        ppid.trim().isEmpty) {
+  final rawValue = scannedValue.trim();
 
+  // Check whether the QR contains an ABHA card JSON payload.
+  final abhaId = _extractAbhaId(rawValue);
+
+  if (abhaId != null) {
+    // ABHA card QR: search using the extracted 14-digit ABHA ID.
+    _ppidController.text = abhaId;
+  } else {
+    // Normal PPID QR: use the scanned PPID directly.
+    // Do not pass an unrecognised JSON payload as a PPID.
+    if (rawValue.startsWith('{') || rawValue.startsWith('[')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Invalid ABHA card QR code. Please scan a valid QR code.',
+          ),
+        ),
+      );
       return;
     }
 
-
-    _ppidController.text =
-        ppid.trim();
-
-
-    await _searchPatient();
+    _ppidController.text = rawValue;
   }
+
+  await _searchPatient();
+}
 
 
   //-------------------------------------------------------------------------
@@ -764,7 +808,7 @@ void _selectPatient() {
 
         Text(
 
-          'Search using the patient PPID or scan the patient QR code.',
+          'Search using the PPID/ABHA ID or scan the patient QR code.',
 
           textAlign:
               TextAlign.center,
@@ -850,10 +894,10 @@ void _selectPatient() {
                   InputDecoration(
 
                 labelText:
-                    'Patient PPID',
+                    'Patient PPID / ABHA ID',
 
                 hintText:
-                    'Enter patient PPID',
+                    'Enter Patient PPID or ABHA ID',
 
                 prefixIcon:
                     const Icon(

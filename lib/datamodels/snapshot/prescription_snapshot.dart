@@ -223,6 +223,7 @@ class ClinicSnapshot {
 
 class PatientSnapshot {
   final String ppid;
+  final String? abhaId;
   final String firstName;
   final String middleName;
   final String lastName;
@@ -246,6 +247,7 @@ class PatientSnapshot {
 
   const PatientSnapshot({
     required this.ppid,
+    this.abhaId,
      this.guardianPPID,
     required this.firstName,
     required this.middleName,
@@ -276,6 +278,8 @@ class PatientSnapshot {
     return PatientSnapshot(
       ppid:
           json["ppid"] ?? "",
+
+      abhaId: json["abhaId"]?.toString(),
 
       guardianPPID:
         json["guardianPPID"]?.toString(),
@@ -343,7 +347,7 @@ state:
 }) {
   return PatientSnapshot(
     ppid: patient.ppid,
-
+    abhaId: patient.abhaId,
     firstName: patient.firstName,
     middleName: patient.middleName,
     lastName: patient.lastName,
@@ -380,6 +384,7 @@ state:
   Map<String, dynamic> toJson() {
   return {
     "ppid": ppid,
+    "abhaId": abhaId,
     "guardianPPID": guardianPPID,
     "firstName": firstName,
     "middleName": middleName,

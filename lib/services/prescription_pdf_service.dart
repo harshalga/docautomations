@@ -730,11 +730,15 @@ pw.Widget _buildPatientInformation(
               pw.Row(
                 children: [
                   pw.Expanded(
-                    child: _infoText(
-                      "PPID",
-                      patient.ppid,
+                      child: _infoText(
+                        patient.abhaId?.trim().isNotEmpty == true
+                            ? "ABHA ID"
+                            : "PPID",
+                        patient.abhaId?.trim().isNotEmpty == true
+                            ? patient.abhaId!.trim()
+                            : patient.ppid,
+                      ),
                     ),
-                  ),
                   pw.Expanded(
                     child: _infoText(
                       "Gender",

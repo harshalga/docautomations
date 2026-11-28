@@ -2,6 +2,8 @@ class Patient {
   final String id;
   final String ppid;
 
+  final String? abhaId;
+
   final String firstName;
   final String middleName;
   final String lastName;
@@ -30,6 +32,7 @@ class Patient {
   const Patient({
     required this.id,
     required this.ppid,
+    this.abhaId,
     required this.firstName,
     required this.middleName,
     required this.lastName,
@@ -56,6 +59,8 @@ class Patient {
       id: json["_id"]?.toString() ?? "",
 
       ppid: json["ppid"]?.toString() ?? "",
+
+      abhaId: json["abhaId"]?.toString(),
 
       firstName: json["firstName"]?.toString() ?? "",
 
@@ -103,6 +108,9 @@ class Patient {
     return {
       "_id": id,
       "ppid": ppid,
+      "abhaId": abhaId?.trim().isEmpty == true
+    ? null
+    : abhaId?.trim(),
       "firstName": firstName,
       "middleName": middleName,
       "lastName": lastName,
