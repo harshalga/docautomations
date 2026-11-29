@@ -9,6 +9,7 @@ import 'package:docautomations/datamodels/master/master_data.dart';
 import 'package:docautomations/repositories/doctor_repository.dart';
 import 'package:docautomations/controllers/application_controller.dart';
 import 'package:docautomations/screens/settings/presclayoutsettingsscreen.dart';
+import 'package:docautomations/screens/patient/update_patient_abha_screen.dart';
 
 
 
@@ -56,29 +57,26 @@ class _MenubarState extends State<Menubar> {
        // Index 1: Find Patient
       // Initial screen supplied by AppEntryPoint.
       widget.body,
-
-
-      // const Addprescrip(
-      //   title: 'Patient Diagnosis',
-      // ),
-
-      // Index 2: Manage Profile Settings
+     
+//Index 2: Update ABHA ID
+UpdatePatientAbhaScreen(),
+      // Index 3: Manage Profile Settings
   ManageProfileScreen(
     doctorRepository: context.read<DoctorRepository>(),
   ),
 
- // Index 3: Clinic Logo & Signature
+ // Index 4: Clinic Logo & Signature
   const DoctorAssetManagementScreen(),
     
       // const DoctorMaster(
       //   title: 'Profile Settings',
       // ),
 
-      //Ondex 4 : Layout Settings
+      //Ondex 5: Layout Settings
       // const PrescLayoutSettingsScreen(
       //   title: 'Layout Settings',    
     const PrescLayoutSettingsScreen(),
-// Index 5: Share Logs
+// Index 6: Share Logs
       ShareLogsScreen(),
     ];
 
@@ -216,25 +214,32 @@ class _MenubarState extends State<Menubar> {
                   icon: Icons.search,
                 ),
 
-                _buildMenuItem(
+                 _buildMenuItem(
                   index: 2,
+                  title: 'Update ABHA ID',
+                  icon: Icons.badge_outlined,
+                  
+                ),
+
+                _buildMenuItem(
+                  index: 3,
                   title: 'Manage Profile',
                   icon: Icons.medical_services,
                 ),
 
                 _buildMenuItem(
-                  index: 3,
+                  index: 4,
                   title: 'Clinic Logo & Signature',
                   icon: Icons.draw,
                 ),
                 _buildMenuItem(
-                  index: 4,
+                  index: 5,
                   title: 'Layout Settings',
                   icon: Icons.settings,
                 ),
 
                 _buildMenuItem(
-                  index: 5,
+                  index: 6,
                   title: 'Share Logs',
                   icon: Icons.bug_report,
                 ),
