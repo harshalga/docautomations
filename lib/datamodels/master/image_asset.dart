@@ -80,14 +80,9 @@ class ImageAsset {
     try {
       final decoded = base64Decode(data);
 
-      debugPrint("IMAGE BASE64 LENGTH: ${data.length}");
-      debugPrint("IMAGE DECODED LENGTH: ${decoded.length}");
+      
 
-      if (decoded.length >= 8) {
-        debugPrint(
-          "IMAGE SIGNATURE: ${decoded.take(8).toList()}",
-        );
-      }
+     
 
       return decoded;
     } catch (e) {

@@ -650,79 +650,14 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
     );
   }
 
-  // Widget _buildThemeImage({
-  //   required String label,
-  //   required  ImageAsset? asset,
-  // }) {
-  //   final bytes = asset?.bytes;
-
-  //   debugPrint("========== $label IMAGE ==========");
-  // debugPrint("Asset is null: ${asset == null}");
-
-  // if (asset != null) {
-  //   debugPrint("Image MIME: ${asset.mimeType}");
-  //   debugPrint("Image data length: ${asset.imageData.length}");
-  //   debugPrint("Image bytes length: ${asset.bytes?.length}");
-  // }
-
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Text(
-  //         label,
-  //         style: Theme.of(context).textTheme.labelMedium,
-  //       ),
-  //       const SizedBox(height: 6),
-  //       Container(
-  //         height: 95,
-  //         width: double.infinity,
-  //         decoration: BoxDecoration(
-  //           color: Theme.of(context).colorScheme.surfaceContainerHighest,
-  //           borderRadius: BorderRadius.circular(8),
-  //           border: Border.all(
-  //             color: Theme.of(context).dividerColor,
-  //           ),
-  //         ),
-  //         clipBehavior: Clip.antiAlias,
-  //         child: bytes == null
-  //             ? const Center(
-  //                 child: Text(
-  //                   "No image",
-  //                   style: TextStyle(fontSize: 12),
-  //                 ),
-  //               )
-  //             : Image.memory(
-  //                 bytes,
-  //                 fit: BoxFit.contain,
-  //                 errorBuilder: (_, __, ___) {
-  //                   return const Center(
-  //                     child: Icon(Icons.broken_image_outlined),
-  //                   );
-  //                 },
-  //               ),
-  //       ),
-  //     ],
-  //   );
-  // }
+  
   Widget _buildThemeImage({
     required String label,
     required ImageAsset? asset,
   }) {
     final bytes = asset?.bytes;
 
-    debugPrint("========== $label IMAGE ==========");
-    debugPrint("Asset null: ${asset == null}");
-    debugPrint("MIME: ${asset?.mimeType}");
-    debugPrint("Base64 length: ${asset?.imageData.length}");
-    debugPrint("Base64 prefix: ${asset?.imageData.substring(
-      0,
-      (asset.imageData.length).clamp(0, 20),
-    )}");
-    debugPrint("Decoded bytes: ${bytes?.length}");
-
-    if (bytes != null && bytes.length >= 8) {
-      debugPrint("Image signature: ${bytes.take(8).toList()}");
-    }
+    
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

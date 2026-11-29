@@ -598,6 +598,15 @@ class AddPrescriptionController extends ChangeNotifier {
 
     final request = buildPrescriptionRequest();
 
+    final snapshotPatient =
+    request["snapshot"]?["patient"];
+
+debugPrint(
+  "PRESCRIPTION PATIENT DIAGNOSTIC: "
+  "hasAbhaId=${snapshotPatient?["abhaId"] != null}, "
+  "abhaIdLength=${snapshotPatient?["abhaId"]?.toString().length ?? 0}",
+);
+
     //-----------------------------------------------------------------------
     // Create Prescription
     //-----------------------------------------------------------------------

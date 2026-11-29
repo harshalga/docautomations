@@ -513,6 +513,16 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
       );
     }
 
+    final hasAbhaId =
+    patient.abhaId != null &&
+    patient.abhaId!.trim().isNotEmpty;
+
+    final identifierLabel = hasAbhaId ? 'ABHA ID' : 'PPID';
+
+    final identifierValue = hasAbhaId
+    ? patient.abhaId!
+    : patient.ppid;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -525,9 +535,7 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
               ),
             ),
             Chip(
-              label: Text(
-                'PPID: ${patient.ppid}',
-              ),
+              label: Text('$identifierLabel: $identifierValue'),
             ),
           ],
         ),
@@ -651,6 +659,193 @@ String? _extractAbhaId(String rawValue) {
 }
 
 
+
+DateTime? _parseAbhaDob(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+
+  final input = value.trim();
+
+  // Supports DD-MM-YYYY and DD/MM/YYYY.
+  final parts = input.split(RegExp(r'[-/]'));
+
+  if (parts.length == 3) {
+    final first = int.tryParse(parts[0]);
+    final second = int.tryParse(parts[1]);
+    final third = int.tryParse(parts[2]);
+
+    if (first != null && second != null && third != null) {
+      int day;
+      int month;
+      int year;
+
+      if (parts[0].length == 4) {
+        // YYYY-MM-DD
+        year = first;
+        month = second;
+        day = third;
+      } else {
+        // DD-MM-YYYY
+        day = first;
+        month = second;
+        year = third;
+      }
+
+      if (year >= 1900 &&
+          month >= 1 &&
+          month <= 12 &&
+          day >= 1 &&
+          day <= 31) {
+        final date = DateTime(year, month, day);
+
+        // Reject invalid dates such as 31 February.
+        if (date.year == year &&
+            date.month == month &&
+            date.day == day) {
+          return date;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+String? _mapAbhaGender(String? value) {
+  switch (value?.trim().toUpperCase()) {
+    case 'M':
+    case 'MALE':
+      return 'Male';
+
+    case 'F':
+    case 'FEMALE':
+      return 'Female';
+
+    case 'O':
+    case 'OTHER':
+      return 'Other';
+
+    default:
+      return null;
+  }
+}
+
+void _populateFromAbhaQr(String rawValue) {
+  try {
+    final decoded = jsonDecode(rawValue);
+
+    if (decoded is! Map) {
+      throw const FormatException('Invalid ABHA QR data.');
+    }
+
+    final data = Map<String, dynamic>.from(decoded);
+
+    final abhaId = _extractAbhaId(rawValue);
+
+    if (abhaId == null) {
+      throw const FormatException('Invalid ABHA ID.');
+    }
+
+    //===============================================================
+    // NAME
+    //===============================================================
+
+    final fullName = data['name']?.toString().trim() ?? '';
+
+    final nameParts = fullName
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    final firstName = nameParts.isNotEmpty ? nameParts.first : '';
+    final lastName = nameParts.length > 1 ? nameParts.last : '';
+    final middleName = nameParts.length > 2
+        ? nameParts.sublist(1, nameParts.length - 1).join(' ')
+        : '';
+
+    //===============================================================
+    // ADDRESS
+    //===============================================================
+
+    final address = data['address']?.toString().trim() ?? '';
+
+    final addressParts = address
+        .split(',')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    final addressLine1 =
+        addressParts.isNotEmpty ? addressParts.first : '';
+
+    final addressLine2 = addressParts.length > 1
+        ? addressParts.sublist(1).join(', ')
+        : '';
+
+    //===============================================================
+    // DATE OF BIRTH
+    //===============================================================
+
+    final dob = _parseAbhaDob(data['dob']?.toString());
+
+    //===============================================================
+    // POPULATE FORM
+    //===============================================================
+
+    setState(() {
+      _hasAbhaId = true;
+
+      _abhaIdController.text = abhaId;
+
+      _firstNameController.text = firstName;
+      _middleNameController.text = middleName;
+      _lastNameController.text = lastName;
+
+      
+      final scannedGender = _mapAbhaGender(data['gender']?.toString());
+
+      if (scannedGender != null) {
+        _gender = scannedGender;
+      }
+
+      _dob = dob;
+      _dobController.text =
+          dob == null ? '' : _formatDate(dob);
+
+      _mobileController.text =
+          data['mobile']?.toString() ?? '';
+
+      _address1Controller.text = addressLine1;
+      _address2Controller.text = addressLine2;
+
+      _cityController.text =
+          data['district_name']?.toString() ?? '';
+
+      _stateController.text =
+          data['state name']?.toString() ?? '';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'ABHA details scanned and populated successfully.',
+        ),
+      ),
+    );
+  } catch (error) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Unable to read ABHA card details. Please scan again.',
+        ),
+      ),
+    );
+  }
+}
+
+
+
 //-------------------------------------------------------------------------
 // Scan ABHA Card QR Code
 //-------------------------------------------------------------------------
@@ -673,26 +868,26 @@ Future<void> _scanAbhaCard() async {
   if (scannedValue == null || scannedValue.trim().isEmpty) {
     return;
   }
+    _populateFromAbhaQr(scannedValue);
+  // final abhaId = _extractAbhaId(scannedValue);
 
-  final abhaId = _extractAbhaId(scannedValue);
+  // if (abhaId == null) {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     const SnackBar(
+  //       content: Text(
+  //         "Unable to extract a valid 14-digit ABHA ID. "
+  //         "Please scan the ABHA card again or enter it manually.",
+  //       ),
+  //     ),
+  //   );
 
-  if (abhaId == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Unable to extract a valid 14-digit ABHA ID. "
-          "Please scan the ABHA card again or enter it manually.",
-        ),
-      ),
-    );
+  //   return;
+  // }
 
-    return;
-  }
-
-  setState(() {
-    _hasAbhaId = true;
-    _abhaIdController.text = abhaId;
-  });
+  // setState(() {
+  //   _hasAbhaId = true;
+  //   _abhaIdController.text = abhaId;
+  // });
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(
@@ -735,105 +930,108 @@ Future<void> _scanAbhaCard() async {
   //-------------------------------------------------------------------------
 
   Widget _buildNewPatientForm() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _textField(
-                "First Name",
-                _firstNameController,
-                required: true,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _textField(
-                "Middle Name",
-                _middleNameController,
-              ),
-            ),
-          ],
+  return Column(
+    children: [
+
+      //===============================================================
+      // ABHA ID - FIRST CONTROL
+      //===============================================================
+
+      DropdownButtonFormField<bool>(
+        initialValue: _hasAbhaId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: "Does the patient have an ABHA ID? *",
+          border: OutlineInputBorder(),
         ),
+        hint: const Text("Select Yes or No"),
+        items: const [
+          DropdownMenuItem<bool>(
+            value: true,
+            child: Text("Yes"),
+          ),
+          DropdownMenuItem<bool>(
+            value: false,
+            child: Text("No"),
+          ),
+        ],
+        onChanged: controller.isLoading
+            ? null
+            : (value) {
+                setState(() {
+                  _hasAbhaId = value;
 
-        _textField(
-          "Last Name",
-          _lastNameController,
-          required: true,
-        ),
-
-        const SizedBox(height: 12),
-
-
-//-------------------------------------------------------------------------
-// ABHA ID
-//-------------------------------------------------------------------------
-
-DropdownButtonFormField<bool>(
-  initialValue: _hasAbhaId,
-  isExpanded: true,
-  decoration: const InputDecoration(
-    labelText: "Does the patient have an ABHA ID? *",
-    border: OutlineInputBorder(),
-  ),
-  hint: const Text("Select Yes or No"),
-  items: const [
-    DropdownMenuItem<bool>(
-      value: true,
-      child: Text("Yes"),
-    ),
-    DropdownMenuItem<bool>(
-      value: false,
-      child: Text("No"),
-    ),
-  ],
-  onChanged: controller.isLoading
-      ? null
-      : (value) {
-          setState(() {
-            _hasAbhaId = value;
-
-            if (value != true) {
-              _abhaIdController.clear();
-            }
-          });
-        },
-),
-
-if (_hasAbhaId == true) ...[
-  const SizedBox(height: 12),
-
-  TextFormField(
-    controller: _abhaIdController,
-    enabled: !controller.isLoading,
-    keyboardType: TextInputType.number,
-    maxLength: 14,
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-    ],
-    decoration: InputDecoration(
-      labelText: "ABHA ID *",
-      hintText: "Enter 14-digit ABHA ID",
-      helperText: "You can enter the number or scan the ABHA card.",
-      counterText: "",
-      border: const OutlineInputBorder(),
-      prefixIcon: const Icon(Icons.badge_outlined),
-      suffixIcon: IconButton(
-        tooltip: "Scan ABHA Card QR Code",
-        icon: const Icon(Icons.qr_code_scanner),
-        onPressed: controller.isLoading ? null : _scanAbhaCard,
+                  if (value != true) {
+                    _abhaIdController.clear();
+                  }
+                });
+              },
       ),
-    ),
-  ),
-],
 
+      if (_hasAbhaId == true) ...[
+        const SizedBox(height: 12),
 
+        TextFormField(
+          controller: _abhaIdController,
+          enabled: !controller.isLoading,
+          keyboardType: TextInputType.number,
+          maxLength: 14,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+          ],
+          decoration: InputDecoration(
+            labelText: "ABHA ID *",
+            hintText: "Enter 14-digit ABHA ID",
+            helperText: "Enter manually or scan the ABHA card.",
+            counterText: "",
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.badge_outlined),
+            suffixIcon: IconButton(
+              tooltip: "Scan ABHA Card QR Code",
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: controller.isLoading
+                  ? null
+                  : _scanAbhaCard,
+            ),
+          ),
+        ),
+      ],
 
+      const SizedBox(height: 12),
 
+      //===============================================================
+      // PATIENT NAME
+      //===============================================================
 
-        //Guardian PPID
+      Row(
+        children: [
+          Expanded(
+            child: _textField(
+              "First Name",
+              _firstNameController,
+              required: true,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _textField(
+              "Middle Name",
+              _middleNameController,
+            ),
+          ),
+        ],
+      ),
+
+      _textField(
+        "Last Name",
+        _lastNameController,
+        required: true,
+      ),
 
         const SizedBox(height: 12),
+
+
+
 
         TextFormField(
           controller: _guardianPPIDController,
