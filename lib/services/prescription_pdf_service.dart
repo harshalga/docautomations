@@ -1105,7 +1105,7 @@ pw.Widget _consultationSection(
         pw.SizedBox(height: 2),
 
         pw.Text(
-          "Signature",
+          "Doctor's Sign and Stamp",
           style: const pw.TextStyle(
             fontSize: 7,
           ),
