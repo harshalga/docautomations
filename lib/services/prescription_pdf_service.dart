@@ -1176,10 +1176,7 @@ pw.MemoryImage? _loadThemeImage(
       return null;
     }
 
-    debugPrint(
-      '${isHeader ? "HEADER" : "FOOTER"} '
-      'decoded bytes: ${bytes.length}',
-    );
+    
 
     return pw.MemoryImage(bytes);
   } catch (e, stackTrace) {

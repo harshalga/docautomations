@@ -129,13 +129,33 @@ UpdatePatientAbhaScreen(),
   // SCREEN NAVIGATION
   //===========================================================================
 
-  void changeScreen(int index) {
-    if (index < 0 || index >= _screens.length) return;
+  
 
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
+void changeScreen(int index) {
+  if (index < 0 || index >= _screens.length) return;
+
+  setState(() {
+
+    // Recreate Find Patient screen whenever it is opened.
+    if (index == 1) {
+      _screens[1] = KeyedSubtree(
+        key: UniqueKey(),
+        child: widget.body,
+      );
+    }
+
+    // Recreate Update ABHA ID screen whenever it is opened.
+    if (index == 2) {
+      _screens[2] = UpdatePatientAbhaScreen(
+        key: UniqueKey(),
+      );
+    }
+
+    _selectedIndex = index;
+  });
+}
+
+
 
   void _onMenuItemSelected(int index) {
     Navigator.of(context).pop();

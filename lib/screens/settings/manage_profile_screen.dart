@@ -86,7 +86,7 @@ class _ManageProfileScreenState
     _alternateMobileController.text =
         doctor.alternateMobileNumber;
     _loginEmailController.text = doctor.loginEmail;
-    debugPrint('Doctor email from profile: "${doctor.loginEmail}"');
+    
     _websiteController.text = doctor.website;
 
     _countryId = doctor.countryid?.isNotEmpty == true

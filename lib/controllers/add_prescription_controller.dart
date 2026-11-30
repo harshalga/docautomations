@@ -247,9 +247,7 @@ class AddPrescriptionController extends ChangeNotifier {
     //-------------------------------------------------------------------------
 
     if (existingPrescription == null) {
-      debugPrint(
-        "EXISTING PATIENT: No previous prescription found.",
-      );
+      
 
       notifyListeners();
 
@@ -260,10 +258,7 @@ class AddPrescriptionController extends ChangeNotifier {
     // Existing Prescription
     //-------------------------------------------------------------------------
 
-    debugPrint(
-      "EXISTING PATIENT: Loading supplied prescription.",
-    );
-
+    
     //-------------------------------------------------------------------------
     // Validate Prescription Response
     //-------------------------------------------------------------------------
@@ -601,11 +596,7 @@ class AddPrescriptionController extends ChangeNotifier {
     final snapshotPatient =
     request["snapshot"]?["patient"];
 
-debugPrint(
-  "PRESCRIPTION PATIENT DIAGNOSTIC: "
-  "hasAbhaId=${snapshotPatient?["abhaId"] != null}, "
-  "abhaIdLength=${snapshotPatient?["abhaId"]?.toString().length ?? 0}",
-);
+
 
     //-----------------------------------------------------------------------
     // Create Prescription

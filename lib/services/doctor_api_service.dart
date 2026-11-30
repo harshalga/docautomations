@@ -81,13 +81,7 @@ on DioException catch (error) {
     );
 
 
-debugPrint(
-  'PROFILE RESPONSE TYPE: ${response.data.runtimeType}',
-);
 
-debugPrint(
-  'PROFILE RESPONSE DATA: ${response.data}',
-);
 
 
 
@@ -121,24 +115,7 @@ debugPrint(
 
     }
 
-    //TODO: Need to be deleted after testing
-      debugPrint(
-  'PROFILE DATA KEYS: ${data.keys.toList()}',
-);
-
-debugPrint(
-  'DOCTOR DATA: ${data['doctor']}',
-);
-debugPrint(
-  'LAYOUT DATA: ${data['layout']}',
-);
-
-debugPrint(
-  'THEME DATA: ${data['theme']}',
-);
-debugPrint(
-  'ASSETS DATA: ${data['assets']}',
-);
+    
 
     return DoctorProfile.fromJson(
 

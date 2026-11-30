@@ -63,7 +63,7 @@ class ImageAsset {
 
   Uint8List? get bytes {
     if (!hasImage) {
-      debugPrint("IMAGE ASSET: imageData is empty");
+      
       return null;
     }
 

@@ -146,31 +146,7 @@ class ThemeCacheManager {
       final serverJson = theme.toJson();
 
 
-      debugPrint("======================================");
-debugPrint("THEME: ${theme.name}");
-debugPrint("THEME ID: ${theme.id}");
-
-debugPrint(
-  "SERVER HEADER LENGTH: "
-  "${serverJson["headerBackgroundImage"]?["imageData"]?.length ?? 0}",
-);
-
-debugPrint(
-  "SERVER FOOTER LENGTH: "
-  "${serverJson["footerBackgroundImage"]?["imageData"]?.length ?? 0}",
-);
-
-debugPrint(
-  "CACHED HEADER LENGTH: "
-  "${cachedJson?["headerBackgroundImage"]?["imageData"]?.length ?? 0}",
-);
-
-debugPrint(
-  "CACHED FOOTER LENGTH: "
-  "${cachedJson?["footerBackgroundImage"]?["imageData"]?.length ?? 0}",
-);
-
-debugPrint("======================================");
+      
 
       final serverUpdatedAt =
           theme.updatedAt?.toUtc().toIso8601String() ?? "";
@@ -178,11 +154,7 @@ debugPrint("======================================");
       final cachedUpdatedAt =
           manifest.getUpdatedAt(theme.id);
 
-    //   final needsUpdate = cachedJson == null ||
-    // !manifest.contains(theme.id) ||
-    // serverUpdatedAt != cachedUpdatedAt ||
-    // (serverUpdatedAt.isEmpty &&
-    //     jsonEncode(cachedJson) != jsonEncode(serverJson));
+    
 
     final cachedHeaderImage =
     cachedJson?["headerBackgroundImage"];

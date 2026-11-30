@@ -152,10 +152,9 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
       //-------------------------------------------------------------------------
       // Refresh Themes from Backend
       //-------------------------------------------------------------------------
-      LoggerService.debug("Refreshing themes from backend...");
+      
       await _refreshThemes();
-      LoggerService.debug(
-          "Theme refresh completed. Available themes: ${_themes.length}");
+      
     } catch (error) {
       if (!mounted) return;
 
@@ -221,31 +220,31 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
         },
       );
 
-      unawaited(
-        LoggerService.debug(
-          "THEMES LOADED: ${themes.length}",
-        ),
-      );
+      // unawaited(
+      //   LoggerService.debug(
+      //     "THEMES LOADED: ${themes.length}",
+      //   ),
+      // );
 
-      for (final theme in themes) {
-        unawaited(
-          LoggerService.debug(
-            "THEME: ${theme.name}",
-          ),
-        );
+      // for (final theme in themes) {
+      //   unawaited(
+      //     LoggerService.debug(
+      //       "THEME: ${theme.name}",
+      //     ),
+      //   );
 
-        unawaited(
-          LoggerService.debug(
-            "HEADER LENGTH: ${theme.headerBackgroundImage?.imageData.length}",
-          ),
-        );
+      //   unawaited(
+      //     LoggerService.debug(
+      //       "HEADER LENGTH: ${theme.headerBackgroundImage?.imageData.length}",
+      //     ),
+      //   );
 
-        unawaited(
-          LoggerService.debug(
-            "FOOTER LENGTH: ${theme.footerBackgroundImage?.imageData.length}",
-          ),
-        );
-      }
+      //   unawaited(
+      //     LoggerService.debug(
+      //       "FOOTER LENGTH: ${theme.footerBackgroundImage?.imageData.length}",
+      //     ),
+      //   );
+      // }
 
       if (!mounted) return;
 

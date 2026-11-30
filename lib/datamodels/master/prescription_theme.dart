@@ -64,29 +64,7 @@ factory PrescriptionTheme.fromJson(Map<String, dynamic> json) {
   final headerJson = json["headerBackgroundImage"];
   final footerJson = json["footerBackgroundImage"];
 
-  debugPrint("THEME: ${json['themename']}");
-
-  debugPrint(
-    "HEADER JSON TYPE: ${headerJson.runtimeType}",
-  );
-
-  debugPrint(
-    "FOOTER JSON TYPE: ${footerJson.runtimeType}",
-  );
-
-  if (headerJson is Map) {
-    debugPrint(
-      "HEADER BASE64 LENGTH: "
-      "${headerJson['imageData']?.toString().length ?? 0}",
-    );
-  }
-
-  if (footerJson is Map) {
-    debugPrint(
-      "FOOTER BASE64 LENGTH: "
-      "${footerJson['imageData']?.toString().length ?? 0}",
-    );
-  }
+  
 
   return PrescriptionTheme(
     id: json["_id"]?.toString() ?? "",
@@ -113,36 +91,7 @@ factory PrescriptionTheme.fromJson(Map<String, dynamic> json) {
         : DateTime.tryParse(json["updatedAt"].toString()),
   );
 }
-//   factory PrescriptionTheme.fromJson(
-//       Map<String, dynamic> json) {
 
-//         debugPrint(
-//   "Header image JSON: ${json['headerBackgroundImage']}",
-// );
-// debugPrint(
-//   "Footer image JSON: ${json['footerBackgroundImage']}",
-// );
-//     return PrescriptionTheme(
-//       id: json["_id"] ?? "",
-//       name: json["themename"] ?? "",
-//       description: json["themedescription"] ?? "",
-//       isPremium: json["isPremium"] ?? false,
-//       isActive: json["isActive"] ?? true,
-//       fontFamily: json["fontFamily"] ?? "Roboto",
-//       fontSize: (json["fontSize"] ?? 12).toDouble(),
-//       primaryColor: json["primaryColor"] ?? "#000000",
-//       secondaryColor: json["secondaryColor"] ?? "#666666",
-//       showBorder: json["showBorder"] ?? false,
-//       headerBackgroundImage: json["headerBackgroundImage"] == null
-//           ? null
-//           : ImageAsset.fromJson(json["headerBackgroundImage"]),
-//       footerBackgroundImage: json["footerBackgroundImage"] == null
-//           ? null
-//           : ImageAsset.fromJson(json["footerBackgroundImage"]),
-//       updatedAt: json["updatedAt"] == null     ? null
-//             : DateTime.tryParse(json["updatedAt"].toString()),
-//         );
-//   }
 
   Map<String, dynamic> toJson() {
     return {

@@ -124,6 +124,10 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
   final _diastolicBPController = TextEditingController();
 
+
+  final FocusNode _guardianFocusNode = FocusNode();
+
+
   String _gender = "Male";
 
   DateTime? _dob;
@@ -140,7 +144,7 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   @override
   void initState() {
     super.initState();
-
+    _guardianFocusNode.addListener(_onGuardianFocusChanged);
     controller = AddPrescriptionController(
       mode: widget.mode,
       patient: widget.patient,
@@ -167,6 +171,17 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
       }
     }
   }
+
+  void _onGuardianFocusChanged() {
+  if (!_guardianFocusNode.hasFocus) {
+    final guardianIdentifier =
+        _guardianPPIDController.text.trim();
+
+    if (guardianIdentifier.isNotEmpty) {
+      _loadGuardianDetails(guardianIdentifier);
+    }
+  }
+}
 
   Future<void> _loadGuardianDetails(
     String guardianPPID,
@@ -252,27 +267,23 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
     }
   }
 
-  void _populateFromGuardian(
-    Patient guardian,
-  ) {
-    setState(() {
-      _mobileController.text = guardian.mobile;
+ void _populateFromGuardian(Patient guardian) {
+  setState(() {
+    // Guardian contact details
+    _mobileController.text = guardian.mobile;
+    _loginEmailController.text = guardian.loginEmail;
 
-      _loginEmailController.text = guardian.loginEmail;
+    // Guardian address details
+    _address1Controller.text = guardian.addressLine1;
+    _address2Controller.text = guardian.addressLine2;
+    _cityController.text = guardian.city;
+    _stateController.text = guardian.state;
+    _pinCodeController.text = guardian.pinCode;
 
-      _address1Controller.text = guardian.addressLine1;
-
-      _address2Controller.text = guardian.addressLine2;
-
-      _cityController.text = guardian.city;
-
-      _stateController.text = guardian.state;
-
-      _pinCodeController.text = guardian.pinCode;
-
-      _selectedCountryId = guardian.countryId;
-    });
-  }
+    // Country
+    _selectedCountryId = guardian.countryId;
+  });
+}
 
   @override
   void didChangeDependencies() {
@@ -415,6 +426,9 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
     _weightController.dispose();
     _systolicBPController.dispose();
     _diastolicBPController.dispose();
+
+    _guardianFocusNode.removeListener(_onGuardianFocusChanged);
+    _guardianFocusNode.dispose();
 
     super.dispose();
   }
@@ -895,35 +909,53 @@ Future<void> _scanAbhaCard() async {
     ),
   );
 }
-  Future<void> _scanGuardianPPID() async {
-    FocusScope.of(context).unfocus();
+  Future<void> _scanGuardianIdentifier() async {
+  FocusScope.of(context).unfocus();
 
-    final scannedPPID = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => const PpidQrScannerScreen(title: 'Scan Guardian PPID',
-  instruction: 'Place the Guardian PPID QR code inside the frame.',
-),
+  final scannedValue = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) => const PpidQrScannerScreen(
+        title: 'Scan Guardian ID',
+        instruction: 'Place the Guardian PPID or ABHA QR code inside the frame.',
       ),
-    );
+    ),
+  );
 
-    if (!mounted) {
-      return;
-    }
-
-    if (scannedPPID == null || scannedPPID.trim().isEmpty) {
-      return;
-    }
-
-    final ppid = scannedPPID.trim().toUpperCase();
-
-    setState(() {
-      _guardianPPIDController.text = ppid;
-    });
-
-    await _loadGuardianDetails(
-      ppid,
-    );
+  if (!mounted || scannedValue == null || scannedValue.trim().isEmpty) {
+    return;
   }
+
+  // ABHA QR codes contain JSON with the "hidn" field.
+  // A standalone 14-digit ABHA number is also accepted.
+  final abhaId = _extractAbhaId(scannedValue);
+
+  String guardianIdentifier;
+
+  if (abhaId != null) {
+    guardianIdentifier = abhaId;
+  } else {
+    // Otherwise, treat the scanned content as a PPID.
+    final rawIdentifier = scannedValue.trim();
+
+    // Do not submit an unrecognized JSON payload as a PPID.
+    if (rawIdentifier.startsWith('{')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid ABHA or PPID QR code. Please scan again.'),
+        ),
+      );
+      return;
+    }
+
+    guardianIdentifier = rawIdentifier.toUpperCase();
+  }
+
+  setState(() {
+    _guardianPPIDController.text = guardianIdentifier;
+  });
+
+  await _loadGuardianDetails(guardianIdentifier);
+}
 
   //-------------------------------------------------------------------------
   // New Patient Form
@@ -1033,32 +1065,33 @@ Future<void> _scanAbhaCard() async {
 
 
 
-        TextFormField(
-          controller: _guardianPPIDController,
-          enabled: !controller.isLoading,
-          textCapitalization: TextCapitalization.characters,
-          autocorrect: false,
-          onFieldSubmitted: (value) async {
-            await _loadGuardianDetails(value);
-          },
-          decoration: InputDecoration(
-            labelText: "Guardian / Head of Family PPID",
-            hintText: "Enter or scan PPID",
-            helperText:
-                "Optional. Guardian contact and address can be used for the patient.",
-            prefixIcon: const Icon(
-              Icons.family_restroom,
-            ),
-            suffixIcon: IconButton(
-              tooltip: "Scan Guardian PPID",
-              icon: const Icon(
-                Icons.qr_code_scanner_rounded,
-              ),
-              onPressed: controller.isLoading ? null : _scanGuardianPPID,
-            ),
-            border: const OutlineInputBorder(),
-          ),
-        ),
+       TextFormField(
+  controller: _guardianPPIDController,
+  focusNode: _guardianFocusNode,
+  enabled: !controller.isLoading,
+  textCapitalization: TextCapitalization.characters,
+  autocorrect: false,
+
+  onFieldSubmitted: (_) {
+    FocusScope.of(context).unfocus();
+  },
+
+  decoration: InputDecoration(
+    labelText: "Guardian / Head of Family ID",
+    hintText: "Enter or scan PPID / ABHA ID",
+    helperText:
+        "Optional. Enter or scan the guardian's ID to retrieve address and contact details.",
+    prefixIcon: const Icon(Icons.family_restroom),
+    suffixIcon: IconButton(
+      tooltip: "Scan Guardian PPID / ABHA QR Code",
+      icon: const Icon(Icons.qr_code_scanner_rounded),
+      onPressed: controller.isLoading
+          ? null
+          : _scanGuardianIdentifier,
+    ),
+    border: const OutlineInputBorder(),
+  ),
+),
         Row(
           children: [
             Expanded(
