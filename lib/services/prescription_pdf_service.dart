@@ -591,6 +591,8 @@ pw.Widget _buildDoctorHeader(
       doctor.website,
   ].join(" | ");
 
+  
+
   return pw.Row(
     crossAxisAlignment: pw.CrossAxisAlignment.center,
 
@@ -645,6 +647,14 @@ pw.Widget _buildDoctorHeader(
             if (contacts.isNotEmpty)
               pw.Text(
                 contacts,
+                style: const pw.TextStyle(
+                  fontSize: 7,
+                ),
+              ),
+
+              if (doctor.consultationTiming.trim().isNotEmpty)
+              pw.Text(
+                doctor.consultationTiming,
                 style: const pw.TextStyle(
                   fontSize: 7,
                 ),

@@ -43,6 +43,8 @@ class DoctorMaster {
 
   final String pinCode;
 
+  final String consultationTiming;
+
   //---------------------------------------------------------------------------
   // Contact
   //---------------------------------------------------------------------------
@@ -98,6 +100,8 @@ class DoctorMaster {
     required this.countryid,
 
     required this.pinCode,
+
+    this.consultationTiming = "",
 
     required this.mobileNumber,
 
@@ -158,6 +162,9 @@ class DoctorMaster {
       pinCode:
           json["pincode"] ?? "",
 
+          consultationTiming:
+    json["consultationTiming"] ?? "",
+
       mobileNumber:
           json["contact"] ?? "",
 
@@ -216,7 +223,7 @@ class DoctorMaster {
 
     "countryId": countryid,
     "pincode": pinCode,
-
+    "consultationTiming": consultationTiming,
     "contact": mobileNumber,
     "alternateContact": alternateMobileNumber,
 

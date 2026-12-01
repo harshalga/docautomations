@@ -1,6 +1,7 @@
 
 import 'package:docautomations/controllers/application_controller.dart';
 import 'package:docautomations/repositories/doctor_repository.dart';
+import 'package:docautomations/screens/settings/create_timing_formatter_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +11,7 @@ import 'package:docautomations/datamodels/response/doctor_profile.dart';
 
 import 'package:docautomations/validationhandling/validator.dart';
 import 'package:docautomations/validationhandling/validation.dart';
+
 
 
 class ManageProfileScreen extends StatefulWidget {
@@ -41,6 +43,8 @@ class _ManageProfileScreenState
   final _districtController = TextEditingController();
   final _stateController = TextEditingController();
   final _pinCodeController = TextEditingController();
+  final _consultationTimingController = TextEditingController();
+
 
   final _mobileController = TextEditingController();
   final _alternateMobileController = TextEditingController();
@@ -81,6 +85,7 @@ class _ManageProfileScreenState
     _districtController.text = doctor.district;
     _stateController.text = doctor.state;
     _pinCodeController.text = doctor.pinCode;
+    _consultationTimingController.text =  doctor.consultationTiming;
 
     _mobileController.text = doctor.mobileNumber;
     _alternateMobileController.text =
@@ -110,6 +115,7 @@ class _ManageProfileScreenState
     _districtController.dispose();
     _stateController.dispose();
     _pinCodeController.dispose();
+    _consultationTimingController.dispose();
 
     _mobileController.dispose();
     _alternateMobileController.dispose();
@@ -126,6 +132,32 @@ class _ManageProfileScreenState
 
     return null;
   }
+
+
+  Future<void> _openTimingFormatter() async {
+
+  final result = await Navigator.push<String>(
+
+    context,
+
+    MaterialPageRoute<String>(
+
+      builder: (context) =>
+          const CreateTimingFormatterScreen(),
+
+    ),
+
+  );
+
+  if (!mounted || result == null) return;
+
+  setState(() {
+
+    _consultationTimingController.text = result;
+
+  });
+
+}
 
   
 Widget _field(
@@ -220,6 +252,8 @@ Widget _field(
         state: _stateController.text.trim(),
         countryid: _countryId,
         pinCode: _pinCodeController.text.trim(),
+        consultationTiming:
+    _consultationTimingController.text.trim(),
         mobileNumber: _mobileController.text.trim(),
         alternateMobileNumber:
             _alternateMobileController.text.trim(),
@@ -384,6 +418,30 @@ Widget _field(
                       required: true,
                       keyboardType: TextInputType.number,
                       ),
+
+                      //consultaion Timing
+                      Row(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Expanded(
+      child: _field(
+        'Consultation Timing',
+        _consultationTimingController,
+        readOnly: true,
+        maxLines: 2,
+      ),
+    ),
+    const SizedBox(width: 8),
+    IconButton(
+      tooltip: 'Create Consultation Timing',
+      icon: const Icon(Icons.schedule),
+      onPressed: _loading
+          ? null
+          : _openTimingFormatter,
+    ),
+  ],
+),
+                      //End Consultation Timing
                   ]),
                   _section('Contact Details', [
                     _field(

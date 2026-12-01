@@ -494,91 +494,10 @@ void _selectPatient() {
 }
 
 
-  //-------------------------------------------------------------------------
-  // LOGOUT
-  //-------------------------------------------------------------------------
-
-  Future<void> _logout() async {
-
-    if (_isSearching) {
-      return;
-    }
+  
 
 
-    final shouldLogout =
-        await _showLogoutConfirmation();
-
-
-    if (!shouldLogout ||
-        !mounted) {
-
-      return;
-    }
-
-
-   
-  }
-
-
-  //-------------------------------------------------------------------------
-  // LOGOUT CONFIRMATION
-  //-------------------------------------------------------------------------
-
-  Future<bool> _showLogoutConfirmation() async {
-
-    final result =
-        await showDialog<bool>(
-
-      context: context,
-
-      builder: (context) {
-
-        return AlertDialog(
-
-          title:
-              const Text(
-            'Logout',
-          ),
-
-          content:
-              const Text(
-            'Are you sure you want to logout?',
-          ),
-
-          actions: [
-
-            TextButton(
-
-              onPressed:
-                  () => Navigator.of(context)
-                      .pop(false),
-
-              child:
-                  const Text(
-                'Cancel',
-              ),
-            ),
-
-
-            FilledButton(
-
-              onPressed:
-                  () => Navigator.of(context)
-                      .pop(true),
-
-              child:
-                  const Text(
-                'Logout',
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-
-    return result ?? false;
-  }
+  
 
 
   //-------------------------------------------------------------------------
@@ -603,24 +522,7 @@ void _selectPatient() {
         ),
 
 
-        actions: [
-
-          IconButton(
-
-            tooltip:
-                'Logout',
-
-            onPressed:
-                _isSearching
-                    ? null
-                    : _logout,
-
-            icon:
-                const Icon(
-              Icons.logout_rounded,
-            ),
-          ),
-        ],
+       
       ),
 
 
