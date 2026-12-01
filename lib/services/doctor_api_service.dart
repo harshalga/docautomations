@@ -1,7 +1,4 @@
 
-
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 
 import 'package:docautomations/datamodels/request/doctor_registration_request.dart';

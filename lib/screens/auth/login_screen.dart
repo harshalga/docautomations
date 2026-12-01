@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:share_plus/share_plus.dart';
+//import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:docautomations/screens/auth/forgot_password_screen.dart';
 import 'package:docautomations/services/logger_service.dart';
 
 import 'package:docautomations/providers/authentication_provider.dart';
+import 'package:docautomations/services/support_api_service.dart';
 
-import 'dart:convert';
-import 'dart:typed_data';
-import 'dart:io' show Platform, File;
+//import 'dart:convert';
+//import 'dart:typed_data';
+//import 'dart:io' show Platform, File;
 
-import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+//import 'package:flutter/foundation.dart';
+//import 'package:path_provider/path_provider.dart';
+
 
 
 
@@ -131,6 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
 
+  bool _isSubmittingLogs = false;
 
   //-------------------------------------------------------------------------
   // LIFECYCLE
@@ -822,30 +825,45 @@ const SizedBox(height: 24),
                             Card(
                               color: Colors.blue.shade50,
                               elevation: 0,
-                              child: ListTile(
+                                                          child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 6,
+                                    horizontal: 16,
+                                    vertical: 6,
                                 ),
+
                                 leading: const Icon(
-                                  Icons.support_agent,
-                                  color: Color.fromARGB(255, 30, 124, 218),
-                                  size: 36,
+                                    Icons.support_agent,
+                                    color: Color.fromARGB(255, 30, 124, 218),
+                                    size: 36,
                                 ),
+
                                 title: const Text(
-                                  'Login Problem?',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                    'Login Problem?',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                    ),
                                 ),
-                                subtitle: const Text(
-                                  'Tap here to send logs to support',
+
+                                subtitle: Text(
+                                    _isSubmittingLogs
+                                        ? 'Sending diagnostic logs...'
+                                        : 'Tap here to send logs to support',
                                 ),
-                                trailing: const Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 16,
-                                ),
-                                onTap: _shareLogs,
+
+                                trailing: _isSubmittingLogs
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                        ),
+                                    )
+                                    : const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 16,
+                                    ),
+
+                                onTap: _isSubmittingLogs ? null : _shareLogs,
                               ),
                             ),
 
@@ -983,71 +1001,71 @@ Widget _buildBranding(
 }
 
 
-Future<void> _openForgotPassword() async {
+// Future<void> _openForgotPassword() async {
 
-    final email =
-        _loginEmailController.text.trim().toLowerCase();
+//     final email =
+//         _loginEmailController.text.trim().toLowerCase();
 
-  if (email.isEmpty || !email.contains('@')) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Please enter a valid email address first.',
-        ),
-      ),
-    );
-    return;
-  }
+//   if (email.isEmpty || !email.contains('@')) {
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       const SnackBar(
+//         content: Text(
+//           'Please enter a valid email address first.',
+//         ),
+//       ),
+//     );
+//     return;
+//   }
 
-  FocusScope.of(context).unfocus();
+//   FocusScope.of(context).unfocus();
 
-  final authenticationProvider =
-      context.read<AuthenticationProvider>();
+//   final authenticationProvider =
+//       context.read<AuthenticationProvider>();
 
-  try {
-        final exists =
-            await authenticationProvider.checkEmailExists(
-                email,
-            );
+//   try {
+//         final exists =
+//             await authenticationProvider.checkEmailExists(
+//                 email,
+//             );
 
-        if (!mounted) return;
+//         if (!mounted) return;
 
-        if (!exists) {
+//         if (!exists) {
 
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text(
-                        "No account was found for this email address.",
-                    ),
-                ),
-            );
+//             ScaffoldMessenger.of(context).showSnackBar(
+//                 const SnackBar(
+//                     content: Text(
+//                         "No account was found for this email address.",
+//                     ),
+//                 ),
+//             );
 
-            return;
-        }
+//             return;
+//         }
 
-        await Navigator.of(context).push(
-            MaterialPageRoute(
-                builder: (_) => ForgotPasswordScreen(
-                    loginEmailId: email,
-                ),
-            ),
-        );
+//         await Navigator.of(context).push(
+//             MaterialPageRoute(
+//                 builder: (_) => ForgotPasswordScreen(
+//                     loginEmailId: email,
+//                 ),
+//             ),
+//         );
 
-    } catch (error) {
+//     } catch (error) {
 
-        if (!mounted) return;
+//         if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text(
-                    "Unable to verify the email. Please try again.",
-                ),
-            ),
-        );
+//         ScaffoldMessenger.of(context).showSnackBar(
+//             const SnackBar(
+//                 content: Text(
+//                     "Unable to verify the email. Please try again.",
+//                 ),
+//             ),
+//         );
 
-    }
+//     }
 
-}
+// }
 
 
 // //-------------------------------------------------------------------------
@@ -1149,49 +1167,109 @@ Future<void> _openForgotPassword() async {
 
 
 
+// Future<void> _shareLogs() async {
+//   try {
+//     final content = await LoggerService.getLogContent();
+
+//     if (!mounted) return;
+
+//     if (content == null || content.trim().isEmpty) {
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         const SnackBar(
+//           content: Text('No logs available'),
+//         ),
+//       );
+//       return;
+//     }
+
+//     final bytes = Uint8List.fromList(
+//       utf8.encode(content),
+//     );
+
+//     await Share.shareXFiles(
+//       [
+//         XFile.fromData(
+//           bytes,
+//           mimeType: 'text/plain',
+//           name: 'app_logs.txt',
+//         ),
+//       ],
+//       subject: 'Prescriptor App – Login Logs',
+//       text: 'Please find attached logs.',
+//     );
+//   } catch (error) {
+//     if (!mounted) return;
+
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       const SnackBar(
+//         content: Text('Unable to share logs'),
+//       ),
+//     );
+
+//     debugPrint('Unable to share logs: $error');
+//   }
+// }
+
+
 Future<void> _shareLogs() async {
-  try {
-    final content = await LoggerService.getLogContent();
+    if (_isSubmittingLogs) return;
 
-    if (!mounted) return;
+    setState(() {
+        _isSubmittingLogs = true;
+    });
 
-    if (content == null || content.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No logs available'),
-        ),
-      );
-      return;
+    FocusScope.of(context).unfocus();
+
+    try {
+        final content = await LoggerService.getLogContent();
+
+        if (!mounted) return;
+
+        if (content == null || content.trim().isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text('No application logs are available.'),
+                ),
+            );
+
+            return;
+        }
+
+        await context.read<SupportApiService>().sendPreLoginLogs(
+            logContent: content,
+        );
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text(
+                    'Diagnostic logs sent successfully to Prescriptor Support.',
+                ),
+            ),
+        );
+
+    } catch (error) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text(
+                    'Unable to send logs. Please try again later.',
+                ),
+            ),
+        );
+
+        debugPrint('Support log submission failed: $error');
+
+    } finally {
+        if (mounted) {
+            setState(() {
+                _isSubmittingLogs = false;
+            });
+        }
     }
-
-    final bytes = Uint8List.fromList(
-      utf8.encode(content),
-    );
-
-    await Share.shareXFiles(
-      [
-        XFile.fromData(
-          bytes,
-          mimeType: 'text/plain',
-          name: 'app_logs.txt',
-        ),
-      ],
-      subject: 'Prescriptor App – Login Logs',
-      text: 'Please find attached logs.',
-    );
-  } catch (error) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Unable to share logs'),
-      ),
-    );
-
-    debugPrint('Unable to share logs: $error');
-  }
 }
-
 
 
   //-------------------------------------------------------------------------

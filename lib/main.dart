@@ -1,7 +1,13 @@
 
 import 'package:docautomations/common/app_theme.dart';
+import 'package:docautomations/services/support_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import 'dart:async';
+import 'dart:ui';
+
+
 
 //-----------------------------------------------------------------------------
 // APPLICATION
@@ -66,6 +72,35 @@ Future<void> main() async {
   //-------------------------------------------------------------------------
 
   await LoggerService.init();
+
+
+
+
+//-------------------------------------------------------------------------
+// GLOBAL ERROR HANDLERS
+//-------------------------------------------------------------------------
+
+FlutterError.onError = (FlutterErrorDetails details) {
+
+  FlutterError.presentError(details);
+
+  unawaited(
+    LoggerService.logFlutterError(details),
+  );
+};
+
+PlatformDispatcher.instance.onError = (
+  Object error,
+  StackTrace stack,
+) {
+
+  unawaited(
+    LoggerService.logZonedError(error, stack),
+  );
+
+  return true;
+};
+
 
   //-------------------------------------------------------------------------
   // LOCAL SERVICES
@@ -152,6 +187,10 @@ final themeRepository = ThemeRepository(
     create: (_) => AuthenticationProvider(),
   ),
 
+
+Provider<SupportApiService>(
+    create: (_) => SupportApiService(),
+),
   //---------------------------------------------------------------------
   // APPLICATION DEPENDENCIES
   //---------------------------------------------------------------------
