@@ -303,30 +303,30 @@ class _DoctorWelcomeScreenState extends State<DoctorWelcomeScreen> {
                     const Divider(),
                     const SizedBox(height: 16),
 
-                    //----------------------------------------------------------------
-                    // Letterhead Printing
-                    //----------------------------------------------------------------
+                    // //----------------------------------------------------------------
+                    // // Letterhead Printing
+                    // //----------------------------------------------------------------
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.print_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            'Letterhead Printing: '
-                            '${letterheadEnabled ? 'Enabled' : 'Disabled'}',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                      ],
-                    ),
+                    // Row(
+                    //   mainAxisAlignment: MainAxisAlignment.center,
+                    //   children: [
+                    //     Icon(
+                    //       Icons.print_outlined,
+                    //       color: theme.colorScheme.primary,
+                    //     ),
+                    //     const SizedBox(width: 10),
+                    //     Flexible(
+                    //       child: Text(
+                    //         'Letterhead Printing: '
+                    //         '${letterheadEnabled ? 'Enabled' : 'Disabled'}',
+                    //         textAlign: TextAlign.center,
+                    //         style: theme.textTheme.titleMedium,
+                    //       ),
+                    //     ),
+                    //   ],
+                    // ),
 
-                    const SizedBox(height: 24),
+                    // const SizedBox(height: 24),
 
                     //----------------------------------------------------------------
                     // Watch App Demo
