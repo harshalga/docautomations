@@ -1221,8 +1221,10 @@ Future<void> _shareLogs() async {
     FocusScope.of(context).unfocus();
 
     try {
+
         final content = await LoggerService.getLogContent();
 
+       
         if (!mounted) return;
 
         if (content == null || content.trim().isEmpty) {
@@ -1238,6 +1240,8 @@ Future<void> _shareLogs() async {
         await context.read<SupportApiService>().sendPreLoginLogs(
             logContent: content,
         );
+
+        
 
         if (!mounted) return;
 
@@ -1260,8 +1264,8 @@ Future<void> _shareLogs() async {
             ),
         );
 
-        debugPrint('Support log submission failed: $error');
-
+        //debugPrint('Support log submission failed: $error');
+debugPrint('Support log submission failed');
     } finally {
         if (mounted) {
             setState(() {
