@@ -244,7 +244,7 @@ class _CreateTimingFormatterScreenState
 
       child: DropdownButtonFormField<T>(
 
-        value: value,
+        initialValue: value,
 
         isExpanded: true,
 

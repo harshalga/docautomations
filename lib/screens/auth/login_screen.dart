@@ -10,18 +10,6 @@ import 'package:docautomations/services/logger_service.dart';
 import 'package:docautomations/providers/authentication_provider.dart';
 import 'package:docautomations/services/support_api_service.dart';
 
-//import 'dart:convert';
-//import 'dart:typed_data';
-//import 'dart:io' show Platform, File;
-
-//import 'package:flutter/foundation.dart';
-//import 'package:path_provider/path_provider.dart';
-
-
-
-
-
-
 
 
 //=============================================================================
@@ -847,7 +835,7 @@ const SizedBox(height: 24),
                                 subtitle: Text(
                                     _isSubmittingLogs
                                         ? 'Sending diagnostic logs...'
-                                        : 'Tap here to send logs to support',
+                                        : 'Enter your email above and tap here to send logs to support',
                                 ),
 
                                 trailing: _isSubmittingLogs
@@ -1211,8 +1199,40 @@ Widget _buildBranding(
 // }
 
 
+
 Future<void> _shareLogs() async {
+
     if (_isSubmittingLogs) return;
+
+    //---------------------------------------------------------------------
+    // Validate Contact Email
+    //---------------------------------------------------------------------
+
+    final contactEmail =
+        _loginEmailController.text.trim().toLowerCase();
+
+    final emailPattern = RegExp(
+        r'^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$',
+        caseSensitive: false,
+    );
+
+    if (contactEmail.isEmpty ||
+        !emailPattern.hasMatch(contactEmail)) {
+
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text(
+                    'Please enter a valid email address to share logs.',
+                ),
+            ),
+        );
+
+        return;
+    }
+
+    //---------------------------------------------------------------------
+    // Start Submission
+    //---------------------------------------------------------------------
 
     setState(() {
         _isSubmittingLogs = true;
@@ -1222,26 +1242,32 @@ Future<void> _shareLogs() async {
 
     try {
 
-        final content = await LoggerService.getLogContent();
+        final content =
+            await LoggerService.getLogContent();
 
-       
         if (!mounted) return;
 
         if (content == null || content.trim().isEmpty) {
+
             ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                    content: Text('No application logs are available.'),
+                    content: Text(
+                        'No application logs are available.',
+                    ),
                 ),
             );
 
             return;
         }
 
+        //-----------------------------------------------------------------
+        // Submit Logs With User-Provided Email
+        //-----------------------------------------------------------------
+
         await context.read<SupportApiService>().sendPreLoginLogs(
             logContent: content,
+            contactEmail: contactEmail,
         );
-
-        
 
         if (!mounted) return;
 
@@ -1254,6 +1280,7 @@ Future<void> _shareLogs() async {
         );
 
     } catch (error) {
+
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1264,9 +1291,10 @@ Future<void> _shareLogs() async {
             ),
         );
 
-        //debugPrint('Support log submission failed: $error');
-debugPrint('Support log submission failed');
+        debugPrint('Support log submission failed');
+
     } finally {
+
         if (mounted) {
             setState(() {
                 _isSubmittingLogs = false;
@@ -1274,6 +1302,7 @@ debugPrint('Support log submission failed');
         }
     }
 }
+
 
 
   //-------------------------------------------------------------------------

@@ -1,7 +1,6 @@
 import 'package:docautomations/commonwidget/ppid_qr_scanner_screen.dart';
 import 'package:docautomations/datamodels/master/patient_doctor.dart';
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'dart:convert';
 import 'package:docautomations/datamodels/master/patient.dart';

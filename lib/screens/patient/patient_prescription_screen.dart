@@ -233,18 +233,6 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
       final guardian = searchResult.patient;
 
-      if (guardian == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Guardian not found.",
-            ),
-          ),
-        );
-
-        return;
-      }
-
       _populateFromGuardian(
         guardian,
       );

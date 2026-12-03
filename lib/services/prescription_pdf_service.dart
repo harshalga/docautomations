@@ -82,7 +82,7 @@ pw.Widget _chiefComplaintWithVitals(
     }
 
     vitals.add(
-      "Height: $feet'${inches}\"",
+      "Height: $feet'$inches\"",
     );
   }
 

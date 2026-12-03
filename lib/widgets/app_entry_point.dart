@@ -3,7 +3,6 @@ import 'package:docautomations/datamodels/master/master_data.dart';
 import 'package:docautomations/datamodels/master/patient_doctor.dart';
 import 'package:docautomations/datamodels/master/patient_mode.dart';
 
-import 'package:docautomations/repositories/prescription_repository.dart';
 import 'package:docautomations/screens/menubar/menubar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';

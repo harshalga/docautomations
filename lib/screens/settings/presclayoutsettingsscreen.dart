@@ -734,7 +734,7 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
     return _section(
       title: "Page Settings",
       child: DropdownButtonFormField<String>(
-        value: _pageSize,
+        initialValue: _pageSize,
         decoration: const InputDecoration(
           labelText: "Page Size",
           border: OutlineInputBorder(),

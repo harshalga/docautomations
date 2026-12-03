@@ -1,5 +1,4 @@
 /* Helper model */
-import 'package:flutter/material.dart';
 
 // class MedicineType {
 //   final String name;

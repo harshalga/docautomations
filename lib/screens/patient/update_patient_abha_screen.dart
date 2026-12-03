@@ -92,13 +92,6 @@ class _UpdatePatientAbhaScreenState
 
       final patient = searchResult.patient;
 
-      if (patient == null) {
-        setState(() {
-          _errorMessage = 'Patient not found.';
-        });
-        return;
-      }
-
       setState(() {
         _foundPatient = patient;
       });

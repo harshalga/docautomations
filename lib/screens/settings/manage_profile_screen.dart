@@ -392,7 +392,7 @@ Widget _field(
                     _field('District', _districtController),
                     _field('State', _stateController , required: true),
                     DropdownButtonFormField<String>(
-                      value: countryExists ? _countryId : null,
+                      initialValue: countryExists ? _countryId : null,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Country',
