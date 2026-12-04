@@ -557,33 +557,96 @@ class _DoctorAssetManagementScreenState
 
             const SizedBox(height: 12),
 
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: busy ? null : onSave,
-                  icon: Icon(
-                    exists ? Icons.swap_horiz : Icons.upload,
-                  ),
-                  label: Text(
-                    exists ? 'Replace' : 'Upload',
-                  ),
-                ),
+Row(
+  children: [
+    // Replace / Upload
+    Expanded(
+      child: FilledButton.icon(
+        onPressed: busy ? null : onSave,
+        icon: Icon(
+          exists ? Icons.swap_horiz : Icons.upload,
+          size: 18,
+        ),
+        label: Text(
+          exists ? 'Replace' : 'Upload',
+          maxLines: 1,
+          softWrap: false,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 12,
+          ),
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    ),
 
-                OutlinedButton.icon(
-                  onPressed: busy ? null : onRefresh,
-                  icon: const Icon(Icons.sync),
-                  label: const Text('Refresh'),
-                ),
+    const SizedBox(width: 8),
 
-                OutlinedButton.icon(
-                  onPressed: busy || !exists ? null : onDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete'),
-                ),
-              ],
-            ),
+    // Refresh
+    Expanded(
+      child: OutlinedButton.icon(
+        onPressed: busy ? null : onRefresh,
+        icon: const Icon(
+          Icons.sync,
+          size: 18,
+        ),
+        label: const Text(
+          'Refresh',
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 12,
+          ),
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    ),
+
+    const SizedBox(width: 8),
+
+    // Delete
+    Expanded(
+      child: OutlinedButton.icon(
+        onPressed: busy || !exists ? null : onDelete,
+        icon: const Icon(
+          Icons.delete_outline,
+          size: 18,
+        ),
+        label: const Text(
+          'Delete',
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 12,
+          ),
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    ),
+  ],
+),
+
+            
 
             if (busy) ...[
               const SizedBox(height: 14),
