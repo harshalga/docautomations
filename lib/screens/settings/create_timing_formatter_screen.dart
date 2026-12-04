@@ -291,132 +291,260 @@ class _CreateTimingFormatterScreenState
   // Build Time Selection Row
   //-------------------------------------------------------------------------
 
-  Widget _buildTimeRow({
+  // Widget _buildTimeRow({
 
-    required _ConsultationTimeRange session,
+  //   required _ConsultationTimeRange session,
 
-    required bool isStart,
+  //   required bool isStart,
 
-  }) {
+  // }) {
 
-    final hour = isStart
-        ? session.startHour
-        : session.endHour;
+  //   final hour = isStart
+  //       ? session.startHour
+  //       : session.endHour;
 
-    final minute = isStart
-        ? session.startMinute
-        : session.endMinute;
+  //   final minute = isStart
+  //       ? session.startMinute
+  //       : session.endMinute;
 
-    final period = isStart
-        ? session.startPeriod
-        : session.endPeriod;
+  //   final period = isStart
+  //       ? session.startPeriod
+  //       : session.endPeriod;
 
 
-    return Row(
+  //   return Row(
 
-      children: [
+  //     children: [
 
-        // Hour
-        _dropdown<int>(
+  //       // Hour
+  //       _dropdown<int>(
 
-          value: hour,
+  //         value: hour,
 
-          values: _hours,
+  //         values: _hours,
 
-          displayValue: (value) =>
-              value.toString(),
+  //         displayValue: (value) =>
+  //             value.toString(),
 
-          onChanged: (value) {
+  //         onChanged: (value) {
 
-            if (value == null) return;
+  //           if (value == null) return;
 
-            setState(() {
+  //           setState(() {
 
-              if (isStart) {
-                session.startHour = value;
-              } else {
-                session.endHour = value;
-              }
+  //             if (isStart) {
+  //               session.startHour = value;
+  //             } else {
+  //               session.endHour = value;
+  //             }
 
-            });
+  //           });
 
-          },
+  //         },
 
-        ),
+  //       ),
 
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            ":",
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+  //       const Padding(
+  //         padding: EdgeInsets.symmetric(horizontal: 8),
+  //         child: Text(
+  //           ":",
+  //           style: TextStyle(
+  //             fontSize: 20,
+  //             fontWeight: FontWeight.bold,
+  //           ),
+  //         ),
+  //       ),
+
+  //       // Minutes
+  //       _dropdown<int>(
+
+  //         value: minute,
+
+  //         values: _minutes,
+
+  //         displayValue: (value) =>
+  //             value.toString().padLeft(2, '0'),
+
+  //         onChanged: (value) {
+
+  //           if (value == null) return;
+
+  //           setState(() {
+
+  //             if (isStart) {
+  //               session.startMinute = value;
+  //             } else {
+  //               session.endMinute = value;
+  //             }
+
+  //           });
+
+  //         },
+
+  //       ),
+
+  //       const SizedBox(width: 8),
+
+  //       // AM / PM
+  //       _dropdown<String>(
+
+  //         value: period,
+
+  //         values: _periods,
+
+  //         displayValue: (value) => value,
+
+  //         onChanged: (value) {
+
+  //           if (value == null) return;
+
+  //           setState(() {
+
+  //             if (isStart) {
+  //               session.startPeriod = value;
+  //             } else {
+  //               session.endPeriod = value;
+  //             }
+
+  //           });
+
+  //         },
+
+  //       ),
+
+  //     ],
+
+  //   );
+
+  // }
+
+
+Widget _buildTimeRow({
+  required _ConsultationTimeRange session,
+  required bool isStart,
+  bool fixedPm = false,
+}) {
+  final hour = isStart
+      ? session.startHour
+      : session.endHour;
+
+  final minute = isStart
+      ? session.startMinute
+      : session.endMinute;
+
+  final period = isStart
+      ? session.startPeriod
+      : session.endPeriod;
+
+  return Row(
+    children: [
+      // Hour
+      _dropdown<int>(
+        value: hour,
+        values: _hours,
+        displayValue: (value) => value.toString(),
+        onChanged: (value) {
+          if (value == null) return;
+
+          setState(() {
+            if (isStart) {
+              session.startHour = value;
+            } else {
+              session.endHour = value;
+            }
+          });
+        },
+      ),
+
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8),
+        child: Text(
+          ":",
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
           ),
         ),
+      ),
 
-        // Minutes
-        _dropdown<int>(
+      // Minutes
+      _dropdown<int>(
+        value: minute,
+        values: _minutes,
+        displayValue: (value) =>
+            value.toString().padLeft(2, '0'),
+        onChanged: (value) {
+          if (value == null) return;
 
-          value: minute,
+          setState(() {
+            if (isStart) {
+              session.startMinute = value;
+            } else {
+              session.endMinute = value;
+            }
+          });
+        },
+      ),
 
-          values: _minutes,
+      const SizedBox(width: 8),
 
-          displayValue: (value) =>
-              value.toString().padLeft(2, '0'),
+      // AM / PM
+      Expanded(
+        child: fixedPm
+            ? InputDecorator(
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                ),
+                child: const Text(
+                  "PM",
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            : DropdownButtonFormField<String>(
+                initialValue: period,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                ),
+                items: _periods.map((value) {
+                  return DropdownMenuItem<String>(
+                    value: value,
+                    child: Text(
+                      value,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
 
-          onChanged: (value) {
+                  setState(() {
+                    if (isStart) {
+                      session.startPeriod = value;
+                    } else {
+                      session.endPeriod = value;
+                    }
+                  });
+                },
+              ),
+      ),
+    ],
+  );
+}
 
-            if (value == null) return;
-
-            setState(() {
-
-              if (isStart) {
-                session.startMinute = value;
-              } else {
-                session.endMinute = value;
-              }
-
-            });
-
-          },
-
-        ),
-
-        const SizedBox(width: 8),
-
-        // AM / PM
-        _dropdown<String>(
-
-          value: period,
-
-          values: _periods,
-
-          displayValue: (value) => value,
-
-          onChanged: (value) {
-
-            if (value == null) return;
-
-            setState(() {
-
-              if (isStart) {
-                session.startPeriod = value;
-              } else {
-                session.endPeriod = value;
-              }
-
-            });
-
-          },
-
-        ),
-
-      ],
-
-    );
-
-  }
 
 
   //-------------------------------------------------------------------------
@@ -424,12 +552,10 @@ class _CreateTimingFormatterScreenState
   //-------------------------------------------------------------------------
 
   Widget _buildSessionCard({
-
-    required String title,
-
-    required _ConsultationTimeRange session,
-
-  }) {
+  required String title,
+  required _ConsultationTimeRange session,
+  bool fixedPm = false,
+}) {
 
     return Card(
 
@@ -487,9 +613,10 @@ class _CreateTimingFormatterScreenState
               const SizedBox(height: 8),
 
               _buildTimeRow(
-                session: session,
-                isStart: true,
-              ),
+  session: session,
+  isStart: true,
+  fixedPm: fixedPm,
+),
 
               const SizedBox(height: 16),
 
@@ -503,9 +630,10 @@ class _CreateTimingFormatterScreenState
               const SizedBox(height: 8),
 
               _buildTimeRow(
-                session: session,
-                isStart: false,
-              ),
+  session: session,
+  isStart: false,
+  fixedPm: fixedPm,
+),
 
             ],
 
@@ -662,7 +790,8 @@ class _CreateTimingFormatterScreenState
               title: "Evening Consultation",
 
               session: _evening,
-
+              
+              fixedPm: true,
             ),
 
 
@@ -752,23 +881,33 @@ class _CreateTimingFormatterScreenState
 
                 const SizedBox(width: 12),
 
-                Expanded(
+                
+Expanded(
+  child: FilledButton.icon(
+    onPressed: _useTiming,
+    icon: const Icon(
+      Icons.check_circle_outline,
+      size: 20,
+    ),
+    label: const Text(
+      "Use This Timing",
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    style: FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: 16,
+      ),
+    ),
+  ),
+),
 
-                  child: FilledButton.icon(
-
-                    onPressed: _useTiming,
-
-                    icon: const Icon(
-                      Icons.check_circle_outline,
-                    ),
-
-                    label: const Text(
-                      "Use This Timing",
-                    ),
-
-                  ),
-
-                ),
 
               ],
 
