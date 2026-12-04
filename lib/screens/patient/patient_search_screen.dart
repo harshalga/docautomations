@@ -981,21 +981,21 @@ void _selectPatient() {
                       ),
 
 
-                      Text(
+                      // Text(
 
-                        patient.ppid,
+                      //   patient.ppid,
 
-                        style:
-                            theme.textTheme.bodyMedium?.copyWith(
+                      //   style:
+                      //       theme.textTheme.bodyMedium?.copyWith(
 
-                          color:
-                              theme.colorScheme
-                                  .primary,
+                      //     color:
+                      //         theme.colorScheme
+                      //             .primary,
 
-                          fontWeight:
-                              FontWeight.w700,
-                        ),
-                      ),
+                      //     fontWeight:
+                      //         FontWeight.w700,
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),

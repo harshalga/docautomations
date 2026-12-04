@@ -419,29 +419,65 @@ Widget _field(
                       keyboardType: TextInputType.number,
                       ),
 
-                      //consultaion Timing
-                      Row(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    Expanded(
-      child: _field(
-        'Consultation Timing',
-        _consultationTimingController,
-        readOnly: true,
-        maxLines: 2,
+                      
+//===============================================================
+// CONSULTATION TIMING
+//===============================================================
+
+IntrinsicHeight(
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: _field(
+          'Consultation Timing',
+          _consultationTimingController,
+          readOnly: true,
+          maxLines: 2,
+        ),
       ),
-    ),
-    const SizedBox(width: 8),
-    IconButton(
-      tooltip: 'Create Consultation Timing',
-      icon: const Icon(Icons.schedule),
-      onPressed: _loading
-          ? null
-          : _openTimingFormatter,
-    ),
-  ],
+
+      const SizedBox(width: 8),
+
+      SizedBox(
+        width: 140,
+        child: FilledButton.icon(
+          onPressed: _loading ? null : _openTimingFormatter,
+          icon: const Icon(
+            Icons.access_time,
+            size: 22,
+          ),
+          label: const Text(
+            'Set Timing',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor:
+                Theme.of(context).colorScheme.primary,
+            foregroundColor:
+                Theme.of(context).colorScheme.onPrimary,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 12,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
 ),
-                      //End Consultation Timing
+
+//===============================================================
+// END CONSULTATION TIMING
+//===============================================================
+
                   ]),
                   _section('Contact Details', [
                     _field(

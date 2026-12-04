@@ -370,11 +370,15 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
     _remarksController.text = prescription.remarks;
 
-    _followUpDate = prescription.followUpDate;
+    // _followUpDate = prescription.followUpDate;
 
-    if (_followUpDate != null) {
-      _followUpDateController.text = _formatDate(_followUpDate!);
-    }
+    // if (_followUpDate != null) {
+    //   _followUpDateController.text = _formatDate(_followUpDate!);
+    // }
+    // Always start with a blank follow-up date.
+    // The doctor must assign a new date for this prescription.
+    _followUpDate = null;
+    _followUpDateController.clear();
   }
 
   String _formatDate(DateTime date) {
@@ -506,71 +510,147 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   // Existing patient
   //-------------------------------------------------------------------------
 
-  Widget _buildExistingPatientHeader() {
-    final patient = controller.currentPatient;
+  // Widget _buildExistingPatientHeader() {
+  //   final patient = controller.currentPatient;
 
-    if (patient == null) {
-      return const Text(
-        "Patient information unavailable.",
-      );
-    }
+  //   if (patient == null) {
+  //     return const Text(
+  //       "Patient information unavailable.",
+  //     );
+  //   }
 
-    final hasAbhaId =
-    patient.abhaId != null &&
-    patient.abhaId!.trim().isNotEmpty;
+  //   final hasAbhaId =
+  //   patient.abhaId != null &&
+  //   patient.abhaId!.trim().isNotEmpty;
 
-    final identifierLabel = hasAbhaId ? 'ABHA ID' : 'PPID';
+  //   final identifierLabel = hasAbhaId ? 'ABHA ID' : 'PPID';
 
-    final identifierValue = hasAbhaId
-    ? patient.abhaId!
-    : patient.ppid;
+  //   final identifierValue = hasAbhaId
+  //   ? patient.abhaId!
+  //   : patient.ppid;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                patient.fullName,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            Chip(
-              label: Text('$identifierLabel: $identifierValue'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _patientInfoRow(
-          "DOB",
-          patient.dob == null ? "-" : _formatDate(patient.dob!),
-        ),
-        _patientInfoRow(
-          "Gender",
-          patient.gender,
-        ),
-        _patientInfoRow(
-          "Mobile",
-          patient.mobile,
-        ),
-        _patientInfoRow(
-          "Address",
-          [
-            patient.addressLine1,
-            patient.addressLine2,
-            patient.city,
-            patient.state,
-            patient.pinCode,
-          ]
-              .where(
-                (value) => value.trim().isNotEmpty,
-              )
-              .join(", "),
-        ),
-      ],
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       Row(
+  //         children: [
+  //           Expanded(
+  //             child: Text(
+  //               patient.fullName,
+  //               style: Theme.of(context).textTheme.titleMedium,
+  //             ),
+  //           ),
+  //           Chip(
+  //             label: Text('$identifierLabel: $identifierValue'),
+  //           ),
+  //         ],
+  //       ),
+  //       const SizedBox(height: 12),
+  //       _patientInfoRow(
+  //         "DOB",
+  //         patient.dob == null ? "-" : _formatDate(patient.dob!),
+  //       ),
+  //       _patientInfoRow(
+  //         "Gender",
+  //         patient.gender,
+  //       ),
+  //       _patientInfoRow(
+  //         "Mobile",
+  //         patient.mobile,
+  //       ),
+  //       _patientInfoRow(
+  //         "Address",
+  //         [
+  //           patient.addressLine1,
+  //           patient.addressLine2,
+  //           patient.city,
+  //           patient.state,
+  //           patient.pinCode,
+  //         ]
+  //             .where(
+  //               (value) => value.trim().isNotEmpty,
+  //             )
+  //             .join(", "),
+  //       ),
+  //     ],
+  //   );
+  // }
+
+
+Widget _buildExistingPatientHeader() {
+  final patient = controller.currentPatient;
+
+  if (patient == null) {
+    return const Text(
+      "Patient information unavailable.",
     );
   }
+
+  final hasAbhaId =
+      patient.abhaId != null &&
+      patient.abhaId!.trim().isNotEmpty;
+
+  final identifierLabel = hasAbhaId ? 'ABHA ID' : 'PPID';
+
+  final identifierValue = hasAbhaId
+      ? patient.abhaId!
+      : patient.ppid;
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // ABHA ID / PPID — FIRST ROW
+      if (identifierValue.trim().isNotEmpty) ...[
+        Text(
+          '$identifierLabel: $identifierValue',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 12),
+      ],
+
+      // PATIENT NAME — SECOND ROW
+      Text(
+        patient.fullName,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+      ),
+
+      const SizedBox(height: 16),
+
+      _patientInfoRow(
+        "DOB",
+        patient.dob == null ? "-" : _formatDate(patient.dob!),
+      ),
+
+      _patientInfoRow(
+        "Gender",
+        patient.gender,
+      ),
+
+      _patientInfoRow(
+        "Mobile",
+        patient.mobile,
+      ),
+
+      _patientInfoRow(
+        "Address",
+        [
+          patient.addressLine1,
+          patient.addressLine2,
+          patient.city,
+          patient.state,
+          patient.pinCode,
+        ]
+            .where((value) => value.trim().isNotEmpty)
+            .join(", "),
+      ),
+    ],
+  );
+}
+
 
   Widget _patientInfoRow(
     String label,
@@ -1638,34 +1718,91 @@ Widget _buildConsultationSection() {
     );
   }
 
-  bool _validateVitals() {
-    final systolic = _systolicBPController.text.trim();
+  
+Future<bool> _validateVitals() async {
+  final systolic = _systolicBPController.text.trim();
+  final diastolic = _diastolicBPController.text.trim();
 
-    final diastolic = _diastolicBPController.text.trim();
+  //===============================================================
+  // BLOOD PRESSURE VALIDATION
+  //===============================================================
 
-    if (systolic.isEmpty && diastolic.isEmpty) {
-      return true;
-    }
-
-    if (systolic.isEmpty || diastolic.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Please enter both systolic and diastolic BP.",
-          ),
+  if (systolic.isEmpty && diastolic.isEmpty) {
+    // Both fields are optional.
+  } else if (systolic.isEmpty || diastolic.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Please enter both systolic and diastolic BP.",
         ),
-      );
+      ),
+    );
 
-      return false;
-    }
-
-    return true;
+    return false;
   }
 
+  //===============================================================
+  // FOLLOW-UP DATE CONFIRMATION
+  //===============================================================
+
+  if (_followUpDate == null) {
+    final proceed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Follow-up Date Missing"),
+          content: const Text(
+            "You have not entered a follow-up date.\n\n"
+            "Are you sure you want to generate this "
+            "prescription without a follow-up date?",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text("Go Back"),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text("Continue"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted) {
+  return false;
+}
+
+if (proceed != true) {
+  // Return focus to the Follow-up Date field
+  await Future.delayed(
+    const Duration(milliseconds: 200),
+  );
+
+  if (!mounted) {
+    return false;
+  }
+
+  await _selectFollowUpDate();
+
+  return false;
+}
+  }
+
+  return true;
+}
+
+
   Future<void> _generatePrescription() async {
-    if (!_validateVitals()) {
-      return;
-    }
+    if (!await _validateVitals()) {
+  return;
+}
 
 //=========================================================================
 // Apply Latest Application Layout
@@ -1985,28 +2122,50 @@ final prescriptionQrData =
     });
   }
 
+  // Future<void> _selectFollowUpDate() async {
+  //   final date = await showDatePicker(
+  //     context: context,
+  //     firstDate: DateTime.now(),
+  //     lastDate: DateTime.now().add(
+  //       const Duration(
+  //         days: 3650,
+  //       ),
+  //     ),
+  //     initialDate: _followUpDate ?? DateTime.now(),
+  //   );
+
+  //   if (date == null) {
+  //     return;
+  //   }
+
+  //   setState(() {
+  //     _followUpDate = date;
+
+  //     _followUpDateController.text = _formatDate(date);
+  //   });
+  // }
+
   Future<void> _selectFollowUpDate() async {
-    final date = await showDatePicker(
-      context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(
-        const Duration(
-          days: 3650,
-        ),
-      ),
-      initialDate: _followUpDate ?? DateTime.now(),
-    );
+  final today = DateUtils.dateOnly(DateTime.now());
 
-    if (date == null) {
-      return;
-    }
+  final date = await showDatePicker(
+    context: context,
+    firstDate: today,
+    lastDate: today.add(
+      const Duration(days: 3650),
+    ),
+    initialDate: today,
+  );
 
-    setState(() {
-      _followUpDate = date;
-
-      _followUpDateController.text = _formatDate(date);
-    });
+  if (date == null || !mounted) {
+    return;
   }
+
+  setState(() {
+    _followUpDate = date;
+    _followUpDateController.text = _formatDate(date);
+  });
+}
 
   //-------------------------------------------------------------------------
   // Common Text Field
