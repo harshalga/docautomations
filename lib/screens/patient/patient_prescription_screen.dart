@@ -871,25 +871,7 @@ Future<void> _scanAbhaCard() async {
     return;
   }
     _populateFromAbhaQr(scannedValue);
-  // final abhaId = _extractAbhaId(scannedValue);
-
-  // if (abhaId == null) {
-  //   ScaffoldMessenger.of(context).showSnackBar(
-  //     const SnackBar(
-  //       content: Text(
-  //         "Unable to extract a valid 14-digit ABHA ID. "
-  //         "Please scan the ABHA card again or enter it manually.",
-  //       ),
-  //     ),
-  //   );
-
-  //   return;
-  // }
-
-  // setState(() {
-  //   _hasAbhaId = true;
-  //   _abhaIdController.text = abhaId;
-  // });
+  
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(
@@ -1023,30 +1005,26 @@ Future<void> _scanAbhaCard() async {
       // PATIENT NAME
       //===============================================================
 
-      Row(
-        children: [
-          Expanded(
-            child: _textField(
-              "First Name",
-              _firstNameController,
-              required: true,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _textField(
-              "Middle Name",
-              _middleNameController,
-            ),
-          ),
-        ],
-      ),
+      
 
-      _textField(
-        "Last Name",
-        _lastNameController,
-        required: true,
-      ),
+_textField(
+  "First Name",
+  _firstNameController,
+  required: true,
+),
+
+_textField(
+  "Middle Name",
+  _middleNameController,
+),
+
+_textField(
+  "Last Name",
+  _lastNameController,
+  required: true,
+),
+
+
 
         const SizedBox(height: 12),
 
@@ -1066,9 +1044,11 @@ Future<void> _scanAbhaCard() async {
 
   decoration: InputDecoration(
     labelText: "Guardian / Head of Family ID",
+    labelStyle: TextStyle(fontSize: 15),
     hintText: "Enter or scan PPID / ABHA ID",
     helperText:
         "Optional. Enter or scan the guardian's ID to retrieve address and contact details.",
+        helperMaxLines: 2,
     prefixIcon: const Icon(Icons.family_restroom),
     suffixIcon: IconButton(
       tooltip: "Scan Guardian PPID / ABHA QR Code",
@@ -1080,71 +1060,84 @@ Future<void> _scanAbhaCard() async {
     border: const OutlineInputBorder(),
   ),
 ),
-        Row(
-          children: [
-            Expanded(
-              child: _dateField(
-                "Date of Birth",
-                _dobController,
-                onTap: _selectDob,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _gender,
-                decoration: const InputDecoration(
-                  labelText: "Gender",
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: "Male",
-                    child: Text("Male"),
-                  ),
-                  DropdownMenuItem(
-                    value: "Female",
-                    child: Text("Female"),
-                  ),
-                  DropdownMenuItem(
-                    value: "Other",
-                    child: Text("Other"),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _gender = value;
-                    });
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _selectedBloodGroup,
-                decoration: const InputDecoration(
-                  labelText: "Blood Group",
-                  border: OutlineInputBorder(),
-                ),
-                items: _bloodGroups
-                    .map(
-                      (bg) => DropdownMenuItem(
-                        value: bg,
-                        child: Text(bg),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedBloodGroup = value;
-                  });
-                },
-              ),
-            ),
-          ],
-        ),
+
+ // Date of Birth — full width
+
+ _dateField(
+   "Date of Birth",
+   _dobController,
+   onTap: _selectDob,
+ ),
+
+ // Gender and Blood Group — side by side
+
+ Row(
+   children: [
+     Expanded(
+       child: DropdownButtonFormField<String>(
+         initialValue: _gender,
+         isExpanded: true,
+         decoration: const InputDecoration(
+           labelText: "Gender",
+           border: OutlineInputBorder(),
+         ),
+         items: const [
+           DropdownMenuItem(
+             value: "Male",
+             child: Text("Male"),
+           ),
+           DropdownMenuItem(
+             value: "Female",
+             child: Text("Female"),
+           ),
+           DropdownMenuItem(
+             value: "Other",
+             child: Text("Other"),
+           ),
+         ],
+         onChanged: (value) {
+           if (value != null) {
+             setState(() {
+               _gender = value;
+             });
+           }
+         },
+       ),
+     ),
+
+     const SizedBox(width: 12),
+
+     Expanded(
+       child: DropdownButtonFormField<String>(
+         initialValue: _selectedBloodGroup,
+         isExpanded: true,
+         decoration: const InputDecoration(
+           labelText: "Blood Group",
+           labelStyle: TextStyle(fontSize: 15),
+          //floatingLabelStyle: TextStyle(fontSize: 20),
+           border: OutlineInputBorder(),
+         ),
+         items: _bloodGroups
+             .map(
+               (bg) => DropdownMenuItem(
+                 value: bg,
+                 child: Text(bg),
+               ),
+             )
+             .toList(),
+         onChanged: (value) {
+           setState(() {
+             _selectedBloodGroup = value;
+           });
+         },
+       ),
+     ),
+   ],
+ ),
+
+ const SizedBox(height: 12),
+
+        
 
         const SizedBox(height: 12),
 
@@ -1232,114 +1225,158 @@ Future<void> _scanAbhaCard() async {
   // Consultation
   //-------------------------------------------------------------------------
 
-  Widget _buildConsultationSection() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Consultation",
-              style: Theme.of(context).textTheme.titleLarge,
+  
+Widget _buildConsultationSection() {
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Consultation",
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+
+          const SizedBox(height: 12),
+
+          //===============================================================
+          // HEIGHT SECTION
+          //===============================================================
+
+          const Text(
+            "Height",
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _textField(
-                    "Height (ft)",
-                    _heightFeetController,
-                    keyboardType: TextInputType.number,
+          ),
+
+          const SizedBox(height: 8),
+
+          Row(
+            children: [
+              Expanded(
+                child: _textField(
+                  "Feet (ft)",
+                  _heightFeetController,
+                  keyboardType: TextInputType.number,
+                  
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: _textField(
+                  "Inches (in)",
+                  _heightInchesController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  
+                ),
+              ),
+            ],
+          ),
+
+          //===============================================================
+          // WEIGHT SECTION — FULL WIDTH
+          //===============================================================
+
+          _textField(
+            "Weight (kg)",
+            _weightController,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+            ),
+            
+          ),
+
+          const SizedBox(height: 12),
+
+          //===============================================================
+          // BLOOD PRESSURE
+          //===============================================================
+
+          Row(
+            children: [
+              Expanded(
+                child: _textField(
+                  "Systolic BP",
+                  _systolicBPController,
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  "/",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _textField(
-                    "Height (in)",
-                    _heightInchesController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  ),
+              ),
+
+              Expanded(
+                child: _textField(
+                  "Diastolic BP",
+                  _diastolicBPController,
+                  keyboardType: TextInputType.number,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _textField(
-                    "Weight (kg)",
-                    _weightController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _textField(
-                    "Systolic BP",
-                    _systolicBPController,
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    "/",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: _textField(
-                    "Diastolic BP",
-                    _diastolicBPController,
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _textField(
-              "Chief Complaint",
-              _chiefComplaintController,
-              maxLines: 3,
-            ),
-            _textField(
-              "Examination",
-              _examinationController,
-              maxLines: 3,
-            ),
-            _textField(
-              "Diagnosis",
-              _diagnosisController,
-              maxLines: 3,
-            ),
-            _textField(
-              "Advice",
-              _adviceController,
-              maxLines: 3,
-            ),
-            _dateField(
-              "Follow-up Date",
-              _followUpDateController,
-              onTap: _selectFollowUpDate,
-            ),
-            _textField(
-              "Remarks",
-              _remarksController,
-              maxLines: 3,
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          //===============================================================
+          // CONSULTATION DETAILS
+          //===============================================================
+
+          _textField(
+            "Chief Complaint",
+            _chiefComplaintController,
+            maxLines: 3,
+          ),
+
+          _textField(
+            "Examination",
+            _examinationController,
+            maxLines: 3,
+          ),
+
+          _textField(
+            "Diagnosis",
+            _diagnosisController,
+            maxLines: 3,
+          ),
+
+          _textField(
+            "Advice",
+            _adviceController,
+            maxLines: 3,
+          ),
+
+          _dateField(
+            "Follow-up Date",
+            _followUpDateController,
+            onTap: _selectFollowUpDate,
+          ),
+
+          _textField(
+            "Remarks",
+            _remarksController,
+            maxLines: 3,
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   //-------------------------------------------------------------------------
   // Medicines
@@ -1974,29 +2011,38 @@ final prescriptionQrData =
   //-------------------------------------------------------------------------
   // Common Text Field
   //-------------------------------------------------------------------------
+Widget _textField(
+  String label,
+  TextEditingController controller, {
+  bool required = false,
+  int maxLines = 1,
+  TextInputType? keyboardType,
+  double? labelFontSize,
+}) {
+  return Padding(
+    padding: const EdgeInsets.only(
+      bottom: 12,
+    ),
+    child: TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: required ? "$label *" : label,
+        labelStyle: labelFontSize == null
+            ? null
+            : TextStyle(fontSize: labelFontSize),
+        floatingLabelStyle: labelFontSize == null
+            ? null
+            : TextStyle(fontSize: labelFontSize ,
+            color: Theme.of(context).colorScheme.primary,),
 
-  Widget _textField(
-    String label,
-    TextEditingController controller, {
-    bool required = false,
-    int maxLines = 1,
-    TextInputType? keyboardType,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        bottom: 12,
+        border: const OutlineInputBorder(),
       ),
-      child: TextFormField(
-        controller: controller,
-        maxLines: maxLines,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: required ? "$label *" : label,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-    );
-  }
+    ),
+  );
+}
+  
 
   Widget _dateField(
     String label,
