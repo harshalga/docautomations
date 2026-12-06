@@ -23,6 +23,9 @@ import 'package:docautomations/widgets/print_preview_screen.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 
+import 'package:docautomations/validationhandling/validator.dart';
+import 'package:docautomations/validationhandling/validation.dart';
+
 
 class PatientPrescriptionScreen extends StatefulWidget {
   final PatientMode mode;
@@ -53,6 +56,8 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   late final AddPrescriptionController controller;
 
   late final PrescriptionPdfService pdfService;
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   bool _initialized = false;
 
@@ -456,9 +461,11 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
               ),
             ),
             body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
+                child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildPatientSection(),
@@ -471,6 +478,7 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
                   ],
                 ),
               ),
+            ),
             ),
           );
         },
@@ -510,71 +518,7 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   // Existing patient
   //-------------------------------------------------------------------------
 
-  // Widget _buildExistingPatientHeader() {
-  //   final patient = controller.currentPatient;
-
-  //   if (patient == null) {
-  //     return const Text(
-  //       "Patient information unavailable.",
-  //     );
-  //   }
-
-  //   final hasAbhaId =
-  //   patient.abhaId != null &&
-  //   patient.abhaId!.trim().isNotEmpty;
-
-  //   final identifierLabel = hasAbhaId ? 'ABHA ID' : 'PPID';
-
-  //   final identifierValue = hasAbhaId
-  //   ? patient.abhaId!
-  //   : patient.ppid;
-
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Row(
-  //         children: [
-  //           Expanded(
-  //             child: Text(
-  //               patient.fullName,
-  //               style: Theme.of(context).textTheme.titleMedium,
-  //             ),
-  //           ),
-  //           Chip(
-  //             label: Text('$identifierLabel: $identifierValue'),
-  //           ),
-  //         ],
-  //       ),
-  //       const SizedBox(height: 12),
-  //       _patientInfoRow(
-  //         "DOB",
-  //         patient.dob == null ? "-" : _formatDate(patient.dob!),
-  //       ),
-  //       _patientInfoRow(
-  //         "Gender",
-  //         patient.gender,
-  //       ),
-  //       _patientInfoRow(
-  //         "Mobile",
-  //         patient.mobile,
-  //       ),
-  //       _patientInfoRow(
-  //         "Address",
-  //         [
-  //           patient.addressLine1,
-  //           patient.addressLine2,
-  //           patient.city,
-  //           patient.state,
-  //           patient.pinCode,
-  //         ]
-  //             .where(
-  //               (value) => value.trim().isNotEmpty,
-  //             )
-  //             .join(", "),
-  //       ),
-  //     ],
-  //   );
-  // }
+  
 
 
 Widget _buildExistingPatientHeader() {
@@ -1058,6 +1002,14 @@ Future<void> _scanAbhaCard() async {
           enabled: !controller.isLoading,
           keyboardType: TextInputType.number,
           maxLength: 14,
+          validator: Validator.apply<String>(
+              context,
+              [
+                const RequiredValidation<String>(),
+                const AbhaIdValidation(),
+                const MaxLengthValidation(14),
+              ],
+            ),
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
           ],
@@ -1091,17 +1043,29 @@ _textField(
   "First Name",
   _firstNameController,
   required: true,
+  maxLength: 50,
+  validations: [
+    const NameValidation(),
+  ],
 ),
 
 _textField(
   "Middle Name",
   _middleNameController,
+  maxLength: 50,
+  validations: [
+    const NameValidation(),
+  ],
 ),
 
 _textField(
   "Last Name",
   _lastNameController,
   required: true,
+  maxLength: 50,
+  validations: [
+    const NameValidation(),
+  ],
 ),
 
 
@@ -1117,6 +1081,10 @@ _textField(
   enabled: !controller.isLoading,
   textCapitalization: TextCapitalization.characters,
   autocorrect: false,
+  maxLength: 14,
+inputFormatters: [
+  LengthLimitingTextInputFormatter(14),
+],
 
   onFieldSubmitted: (_) {
     FocusScope.of(context).unfocus();
@@ -1144,10 +1112,16 @@ _textField(
  // Date of Birth — full width
 
  _dateField(
-   "Date of Birth",
-   _dobController,
-   onTap: _selectDob,
- ),
+  "Date of Birth",
+  _dobController,
+  onTap: _selectDob,
+  validator: Validator.apply<String>(
+    context,
+    [
+      const DateOfBirthValidation(),
+    ],
+  ),
+),
 
  // Gender and Blood Group — side by side
 
@@ -1222,25 +1196,38 @@ _textField(
         const SizedBox(height: 12),
 
         _textField(
-          "Mobile",
-          _mobileController,
-          keyboardType: TextInputType.phone,
-        ),
+            "Mobile",
+            _mobileController,
+            keyboardType: TextInputType.phone,
+            maxLength: 10,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            validations: [
+              const MobileNumberValidation(required: false),
+            ],
+          ),
 
-        _textField(
+          _textField(
           "Email",
           _loginEmailController,
           keyboardType: TextInputType.emailAddress,
+          maxLength: 254,
+          validations: [
+            const EmailValidation(),
+          ],
         ),
 
         _textField(
           "Address Line 1",
           _address1Controller,
+           maxLength: 100,
         ),
 
         _textField(
           "Address Line 2",
           _address2Controller,
+           maxLength: 100,
         ),
 
         Row(
@@ -1249,6 +1236,7 @@ _textField(
               child: _textField(
                 "City",
                 _cityController,
+                 maxLength: 50,
               ),
             ),
             const SizedBox(width: 12),
@@ -1256,6 +1244,7 @@ _textField(
               child: _textField(
                 "State",
                 _stateController,
+                 maxLength: 50,
               ),
             ),
           ],
@@ -1293,9 +1282,16 @@ _textField(
 
         const SizedBox(height: 12),
         _textField(
-          "PIN Code",
-          _pinCodeController,
-          keyboardType: TextInputType.number,
+        "PIN Code",
+        _pinCodeController,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        ],
+        validations: [
+        const PinCodeValidation(),
+        ],
         ),
       ],
     );
@@ -1341,7 +1337,13 @@ Widget _buildConsultationSection() {
                   "Feet (ft)",
                   _heightFeetController,
                   keyboardType: TextInputType.number,
-                  
+                  maxLength: 1,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  validations: [
+                    const HeightFeetValidation(),
+                  ],
                 ),
               ),
 
@@ -1351,10 +1353,14 @@ Widget _buildConsultationSection() {
                 child: _textField(
                   "Inches (in)",
                   _heightInchesController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  
+                  keyboardType: TextInputType.number,
+                  maxLength: 2,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  validations: [
+                    const HeightInchesValidation(),
+                  ],
                 ),
               ),
             ],
@@ -1364,14 +1370,30 @@ Widget _buildConsultationSection() {
           // WEIGHT SECTION — FULL WIDTH
           //===============================================================
 
-          _textField(
-            "Weight (kg)",
-            _weightController,
-            keyboardType: const TextInputType.numberWithOptions(
-              decimal: true,
+                      _textField(
+              "Weight (kg)",
+              _weightController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              maxLength: 6,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'^\d{0,3}(\.\d{0,2})?$'),
+                ),
+              ],
+              validations: [
+                const NumericRangeValidation(
+                  min: 0.1,
+                  max: 300,
+                  fieldName: 'Weight',
+                ),
+                const DecimalPrecisionValidation(
+                  decimalPlaces: 2,
+                  fieldName: 'Weight',
+                ),
+              ],
             ),
-            
-          ),
 
           const SizedBox(height: 12),
 
@@ -1386,6 +1408,17 @@ Widget _buildConsultationSection() {
                   "Systolic BP",
                   _systolicBPController,
                   keyboardType: TextInputType.number,
+                  maxLength: 3,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  validations: [
+                    const NumericRangeValidation(
+                      min: 50,
+                      max: 300,
+                      fieldName: 'Systolic BP',
+                    ),
+                  ],
                 ),
               ),
 
@@ -1405,6 +1438,17 @@ Widget _buildConsultationSection() {
                   "Diastolic BP",
                   _diastolicBPController,
                   keyboardType: TextInputType.number,
+                  maxLength: 3,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  validations: [
+                    const NumericRangeValidation(
+                      min: 30,
+                      max: 200,
+                      fieldName: 'Diastolic BP',
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1420,24 +1464,28 @@ Widget _buildConsultationSection() {
             "Chief Complaint",
             _chiefComplaintController,
             maxLines: 3,
+            maxLength: 500,
           ),
 
           _textField(
             "Examination",
             _examinationController,
             maxLines: 3,
+             maxLength: 1000,
           ),
 
           _textField(
             "Diagnosis",
             _diagnosisController,
             maxLines: 3,
+            maxLength: 500,
           ),
 
           _textField(
             "Advice",
             _adviceController,
             maxLines: 3,
+            maxLength: 1000,
           ),
 
           _dateField(
@@ -1450,6 +1498,7 @@ Widget _buildConsultationSection() {
             "Remarks",
             _remarksController,
             maxLines: 3,
+            maxLength: 500,
           ),
         ],
       ),
@@ -1741,6 +1790,25 @@ Future<bool> _validateVitals() async {
     return false;
   }
 
+  if (systolic.isNotEmpty && diastolic.isNotEmpty) {
+  final systolicValue = int.tryParse(systolic);
+  final diastolicValue = int.tryParse(diastolic);
+
+  if (systolicValue != null &&
+      diastolicValue != null &&
+      systolicValue <= diastolicValue) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Systolic BP must be greater than diastolic BP.",
+        ),
+      ),
+    );
+
+    return false;
+  }
+}
+
   //===============================================================
   // FOLLOW-UP DATE CONFIRMATION
   //===============================================================
@@ -1799,10 +1867,25 @@ if (proceed != true) {
 }
 
 
-  Future<void> _generatePrescription() async {
-    if (!await _validateVitals()) {
-  return;
-}
+ Future<void> _generatePrescription() async {
+
+  //===============================================================
+  // FORM VALIDATION
+  //===============================================================
+
+  FocusScope.of(context).unfocus();
+
+  if (!_formKey.currentState!.validate()) {
+    return;
+  }
+
+  //===============================================================
+  // VITALS AND FOLLOW-UP VALIDATION
+  //===============================================================
+
+  if (!await _validateVitals()) {
+    return;
+  }
 
 //=========================================================================
 // Apply Latest Application Layout
@@ -2101,60 +2184,48 @@ final prescriptionQrData =
   //-------------------------------------------------------------------------
 
   Future<void> _selectDob() async {
-    final date = await showDatePicker(
-      context: context,
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      initialDate: _dob ??
-          DateTime(
-            1990,
-          ),
-    );
+  final today = DateUtils.dateOnly(DateTime.now());
 
-    if (date == null) {
-      return;
-    }
+  // Patient cannot be older than 120 years.
+  final earliestAllowedDate = DateTime(
+    today.year - 120,
+    today.month,
+    today.day,
+  );
 
-    setState(() {
-      _dob = date;
+  final date = await showDatePicker(
+    context: context,
+    firstDate: earliestAllowedDate,
+    lastDate: today,
+    initialDate: _dob ?? DateTime(1990),
+  );
 
-      _dobController.text = _formatDate(date);
-    });
+  if (date == null || !mounted) {
+    return;
   }
 
-  // Future<void> _selectFollowUpDate() async {
-  //   final date = await showDatePicker(
-  //     context: context,
-  //     firstDate: DateTime.now(),
-  //     lastDate: DateTime.now().add(
-  //       const Duration(
-  //         days: 3650,
-  //       ),
-  //     ),
-  //     initialDate: _followUpDate ?? DateTime.now(),
-  //   );
+  setState(() {
+    _dob = date;
+    _dobController.text = _formatDate(date);
+  });
+}
 
-  //   if (date == null) {
-  //     return;
-  //   }
-
-  //   setState(() {
-  //     _followUpDate = date;
-
-  //     _followUpDateController.text = _formatDate(date);
-  //   });
-  // }
+  
 
   Future<void> _selectFollowUpDate() async {
   final today = DateUtils.dateOnly(DateTime.now());
 
+  final firstAllowedDate = today.add(
+    const Duration(days: 1),
+  );
+
   final date = await showDatePicker(
     context: context,
-    firstDate: today,
+    firstDate: firstAllowedDate,
     lastDate: today.add(
       const Duration(days: 3650),
     ),
-    initialDate: today,
+    initialDate: _followUpDate ?? firstAllowedDate,
   );
 
   if (date == null || !mounted) {
@@ -2170,14 +2241,22 @@ final prescriptionQrData =
   //-------------------------------------------------------------------------
   // Common Text Field
   //-------------------------------------------------------------------------
-Widget _textField(
+  Widget _textField(
   String label,
   TextEditingController controller, {
   bool required = false,
   int maxLines = 1,
   TextInputType? keyboardType,
   double? labelFontSize,
+  int? maxLength,
+  List<Validation<String>> validations = const [],
+  List<TextInputFormatter> inputFormatters = const [],
 }) {
+  final fieldValidations = <Validation<String>>[
+    if (required) const RequiredValidation<String>(),
+    ...validations,
+  ];
+
   return Padding(
     padding: const EdgeInsets.only(
       bottom: 12,
@@ -2185,7 +2264,19 @@ Widget _textField(
     child: TextFormField(
       controller: controller,
       maxLines: maxLines,
+      maxLength: maxLength,
       keyboardType: keyboardType,
+      inputFormatters: [
+        ...inputFormatters,
+        if (maxLength != null)
+          LengthLimitingTextInputFormatter(maxLength),
+      ],
+      validator: fieldValidations.isEmpty
+          ? null
+          : Validator.apply<String>(
+              context,
+              fieldValidations,
+            ),
       decoration: InputDecoration(
         labelText: required ? "$label *" : label,
         labelStyle: labelFontSize == null
@@ -2193,37 +2284,49 @@ Widget _textField(
             : TextStyle(fontSize: labelFontSize),
         floatingLabelStyle: labelFontSize == null
             ? null
-            : TextStyle(fontSize: labelFontSize ,
-            color: Theme.of(context).colorScheme.primary,),
-
+            : TextStyle(
+                fontSize: labelFontSize,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+        counterText: "",
         border: const OutlineInputBorder(),
       ),
     ),
   );
 }
-  
 
-  Widget _dateField(
-    String label,
-    TextEditingController controller, {
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        bottom: 12,
-      ),
-      child: TextFormField(
-        controller: controller,
-        readOnly: true,
-        onTap: onTap,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          suffixIcon: const Icon(
-            Icons.calendar_today,
-          ),
+
+
+Widget _dateField(
+  String label,
+  TextEditingController controller, {
+  required VoidCallback onTap,
+  FormFieldValidator<String>? validator,
+}) {
+  return Padding(
+    padding: const EdgeInsets.only(
+      bottom: 12,
+    ),
+    child: TextFormField(
+      controller: controller,
+      readOnly: true,
+      showCursor: false,
+      enableInteractiveSelection: false,
+      onTap: onTap,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        suffixIcon: IconButton(
+          tooltip: 'Select $label',
+          icon: const Icon(Icons.calendar_today),
+          onPressed: onTap,
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+
+  
 }

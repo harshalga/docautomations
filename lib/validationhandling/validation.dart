@@ -15,15 +15,28 @@ abstract class Validation<T> {
   String? validate(BuildContext context, T? value);
 }
 
-class RequiredSwitchVAlidation<T> extends Validation<T>
-{//final bool isSelected;
-final bool Function(T value)? isSelected;
-  const RequiredSwitchVAlidation({this.isSelected});
+class RequiredSwitchValidation<T> extends Validation<T> {
+  final bool Function(T value)? isSelected;
+
+  const RequiredSwitchValidation({this.isSelected});
+
   @override
   String? validate(BuildContext context, T? value) {
-    if (value == false) return 'Please select medicine type.';
-                return null;
-  }}
+    if (value == null) {
+      return 'Please make a selection';
+    }
+
+    if (isSelected != null && !isSelected!(value)) {
+      return 'Please make a selection';
+    }
+
+    if (value is bool && value == false) {
+      return 'Please make a selection';
+    }
+
+    return null;
+  }
+}
 
 /// a validation that checks if the value is required.
 class RequiredValidation<T> extends Validation<T> {
@@ -50,22 +63,22 @@ class RequiredValidation<T> extends Validation<T> {
   }
 }
 
-class MobileNumberValidation extends Validation<String> {
-  const MobileNumberValidation();
+// class MobileNumberValidation extends Validation<String> {
+//   const MobileNumberValidation();
 
-  @override
-  String? validate(BuildContext context, String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Contact number is required';
-    }
+//   @override
+//   String? validate(BuildContext context, String? value) {
+//     if (value == null || value.trim().isEmpty) {
+//       return 'Contact number is required';
+//     }
 
-    if (!RegExp(r'^[0-9]{10}$').hasMatch(value.trim())) {
-      return 'Enter a valid 10-digit mobile number';
-    }
+//     if (!RegExp(r'^[0-9]{10}$').hasMatch(value.trim())) {
+//       return 'Enter a valid 10-digit mobile number';
+//     }
 
-    return null;
-  }
-}
+//     return null;
+//   }
+// }
 
 class PeriodbasedValidation extends Validation<String>
 { String? selectedlabel;
@@ -152,18 +165,19 @@ class PeriodbasedValidation extends Validation<String>
 }
 
 
-class AgeValidation  extends Validation<String> {
-  const AgeValidation ();
+class AgeValidation extends Validation<String> {
+  const AgeValidation();
 
   @override
   String? validate(BuildContext context, String? value) {
-    
+    if (value == null || value.trim().isEmpty) return null;
 
-    if ( value == null) return null;
-    final int age = int.parse(value);
-    if (  age >=110) {
-      return 'Enter a valid age between 0 and 100 years !!!';
+    final age = int.tryParse(value.trim());
+
+    if (age == null || age < 0 || age > 120) {
+      return 'Enter a valid age between 0 and 120 years';
     }
+
     return null;
   }
 }
@@ -204,21 +218,21 @@ class DoubleValidation extends Validation<String> {
 }
 
 
-/// a validation that checks if the value is a valid email.
-class EmailValidation extends Validation<String> {
-  const EmailValidation();
+// /// a validation that checks if the value is a valid email.
+// class EmailValidation extends Validation<String> {
+//   const EmailValidation();
 
-  @override
-  String? validate(BuildContext context, String? value) {
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+//   @override
+//   String? validate(BuildContext context, String? value) {
+//     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
 
-    if (value == null) return null;
-    if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email';
-    }
-    return null;
-  }
-}
+//     if (value == null) return null;
+//     if (!emailRegex.hasMatch(value)) {
+//       return 'Please enter a valid email';
+//     }
+//     return null;
+//   }
+// }
 
 // /// a validation that checks if the value is a valid phone number.
 // class RoleValidation extends Validation<Role> {
@@ -279,6 +293,304 @@ class ServerValidation extends Validation<String> {
   }
 }
 
+
+//=============================================================================
+// COMMON FIELD VALIDATIONS
+//=============================================================================
+
+/// Checks the maximum permitted number of characters.
+/// Empty values are allowed; use RequiredValidation separately if necessary.
+class MaxLengthValidation extends Validation<String> {
+  final int maxLength;
+
+  const MaxLengthValidation(this.maxLength);
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.isEmpty) return null;
+
+    if (value.length > maxLength) {
+      return 'Maximum $maxLength characters allowed';
+    }
+
+    return null;
+  }
+}
+
+/// Checks the minimum permitted number of characters.
+class MinLengthValidation extends Validation<String> {
+  final int minLength;
+
+  const MinLengthValidation(this.minLength);
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    if (value.trim().length < minLength) {
+      return 'Enter at least $minLength characters';
+    }
+
+    return null;
+  }
+}
+
+
+//=============================================================================
+// PATIENT DETAILS VALIDATIONS
+//=============================================================================
+
+/// Validates patient names.
+/// Allows letters, spaces, apostrophes and hyphens.
+class NameValidation extends Validation<String> {
+  const NameValidation();
+
+  static final RegExp _nameRegex =
+      RegExp(r"^[\p{L}][\p{L}\s'-]*$", unicode: true);
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    if (!_nameRegex.hasMatch(value.trim())) {
+      return 'Enter a valid name. Numbers and special characters are not allowed';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates Indian mobile numbers.
+/// Set required = false for optional mobile fields.
+class MobileNumberValidation extends Validation<String> {
+  final bool required;
+
+  const MobileNumberValidation({this.required = true});
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return required ? 'Contact number is required' : null;
+    }
+
+    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(value.trim())) {
+      return 'Enter a valid 10-digit mobile number';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates a 14-digit ABHA ID.
+/// Empty values are allowed when the patient does not have an ABHA ID.
+class AbhaIdValidation extends Validation<String> {
+  const AbhaIdValidation();
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    if (!RegExp(r'^[0-9]{14}$').hasMatch(value.trim())) {
+      return 'ABHA ID must contain exactly 14 digits';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates a six-digit Indian PIN code.
+class PinCodeValidation extends Validation<String> {
+  const PinCodeValidation();
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(value.trim())) {
+      return 'Enter a valid 6-digit PIN code';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates an email address, with a maximum length of 254 characters.
+class EmailValidation extends Validation<String> {
+  const EmailValidation();
+
+  static final RegExp _emailRegex =
+      RegExp(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$");
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    final email = value.trim();
+
+    if (email.length > 254) {
+      return 'Email address cannot exceed 254 characters';
+    }
+
+    if (!_emailRegex.hasMatch(email)) {
+      return 'Please enter a valid email address';
+    }
+
+    return null;
+  }
+}
+
+
+//=============================================================================
+// NUMERIC VALIDATIONS
+//=============================================================================
+
+/// Validates a numeric value within a specified range.
+class NumericRangeValidation extends Validation<String> {
+  final num min;
+  final num max;
+  final String fieldName;
+
+  const NumericRangeValidation({
+    required this.min,
+    required this.max,
+    required this.fieldName,
+  });
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    final number = num.tryParse(value.trim());
+
+    if (number == null) {
+      return 'Enter a valid $fieldName';
+    }
+
+    if (number < min || number > max) {
+      return '$fieldName must be between $min and $max';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates decimal numbers and restricts decimal places.
+class DecimalPrecisionValidation extends Validation<String> {
+  final int decimalPlaces;
+  final String fieldName;
+
+  const DecimalPrecisionValidation({
+    this.decimalPlaces = 2,
+    this.fieldName = 'Value',
+  });
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    final pattern = RegExp(
+      decimalPlaces == 0
+          ? r'^[0-9]+$'
+          : '^[0-9]+(\\\\.[0-9]{1,$decimalPlaces})?\$',
+    );
+
+    if (!pattern.hasMatch(value.trim())) {
+      return '$fieldName can have up to $decimalPlaces decimal places';
+    }
+
+    return null;
+  }
+}
+
+
+//=============================================================================
+// HEIGHT VALIDATIONS
+//=============================================================================
+
+/// Validates height in feet.
+class HeightFeetValidation extends Validation<String> {
+  const HeightFeetValidation();
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    final feet = int.tryParse(value.trim());
+
+    if (feet == null || feet < 0 || feet > 8) {
+      return 'Enter height between 0 and 8 feet';
+    }
+
+    return null;
+  }
+}
+
+
+/// Validates height in inches.
+class HeightInchesValidation extends Validation<String> {
+  const HeightInchesValidation();
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    final inches = int.tryParse(value.trim());
+
+    if (inches == null || inches < 0 || inches > 11) {
+      return 'Inches must be between 0 and 11';
+    }
+
+    return null;
+  }
+}
+
+
+//=============================================================================
+// DATE OF BIRTH VALIDATION
+//=============================================================================
+
+/// Validates date of birth in DD/MM/YYYY format.
+/// Does not allow future dates or ages exceeding 120 years.
+class DateOfBirthValidation extends Validation<String> {
+  const DateOfBirthValidation();
+
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    try {
+      final parsed = DateFormat('dd/MM/yyyy').parseStrict(value.trim());
+
+      final today = DateTime.now();
+      final todayOnly = DateTime(today.year, today.month, today.day);
+
+      final dob = DateTime(parsed.year, parsed.month, parsed.day);
+
+      if (dob.isAfter(todayOnly)) {
+        return 'Date of birth cannot be in the future';
+      }
+
+      final earliestAllowed = DateTime(
+        today.year - 120,
+        today.month,
+        today.day,
+      );
+
+      if (dob.isBefore(earliestAllowed)) {
+        return 'Enter a valid date of birth';
+      }
+
+      return null;
+    } catch (_) {
+      return 'Enter date as DD/MM/YYYY';
+    }
+  }
+}
 
 /// a validation that checks if the value is a valid password.
 class PasswordValidation extends Validation<String> {
