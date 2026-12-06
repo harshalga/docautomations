@@ -1,8 +1,10 @@
 import 'package:docautomations/common/operation_result.dart';
 import 'package:docautomations/datamodels/master/patient.dart';
 import 'package:docautomations/datamodels/master/patient_doctor.dart';
+import 'package:docautomations/services/error_handler.dart';
 import 'package:docautomations/services/patient_api_service.dart';
 import 'package:docautomations/datamodels/master/patient_search_result.dart';
+import 'package:flutter/foundation.dart';
 
 class PatientRepository {
   final PatientApiService apiService;
@@ -130,13 +132,21 @@ class PatientRepository {
 
       );
 
-    } catch (error) {
+    }catch (error, stackTrace) {
 
-      return OperationResult.failure(
-        "Unable to find patient: $error",
-      );
+  await ErrorHandler.handle(
+    error,
+    stack: stackTrace,
+  );
 
-    }
+  return OperationResult.failure(
+    ErrorHandler.getUserMessage(
+      error,
+      operation: 'patient_search',
+    ),
+  );
+
+}
 
   }
   //-------------------------------------------------------------------------

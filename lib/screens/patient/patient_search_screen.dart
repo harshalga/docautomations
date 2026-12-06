@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:docautomations/datamodels/master/patient.dart';
 import 'package:docautomations/repositories/patient_repository.dart';
 import 'package:docautomations/datamodels/master/patient_search_result.dart';
+import 'package:flutter/services.dart';
 
 
 //=============================================================================
@@ -141,7 +142,30 @@ class _PatientSearchScreenState
   }
 
 
- 
+ //-------------------------------------------------------------------------
+// VALIDATE PATIENT IDENTIFIER
+//-------------------------------------------------------------------------
+
+String? _validatePatientIdentifier(String value) {
+
+  final identifier = value.trim();
+
+  if (identifier.isEmpty) {
+    return 'Please enter the Patient PPID / ABHA ID.';
+  }
+
+  // PPID: 12 hexadecimal characters.
+  if (RegExp(r'^[A-Fa-f0-9]{12}$').hasMatch(identifier)) {
+    return null;
+  }
+
+  // ABHA ID: 14 numeric digits.
+  if (RegExp(r'^\d{14}$').hasMatch(identifier)) {
+    return null;
+  }
+
+  return 'Enter a valid 12-character PPID or 14-digit ABHA ID.';
+}
 
 //-------------------------------------------------------------------------
 // SEARCH PATIENT BY PPID
@@ -163,91 +187,68 @@ class _PatientSearchScreenState
 //
 //-------------------------------------------------------------------------
 
+//-------------------------------------------------------------------------
+// SEARCH PATIENT BY PPID / ABHA ID
+//-------------------------------------------------------------------------
+
 Future<void> _searchPatient() async {
 
-  final ppid =
-      _ppidController.text.trim();
+  // Prevent duplicate requests.
+  if (_isSearching) {
+    return;
+  }
 
+  final identifier = _ppidController.text.trim();
 
-  //-------------------------------------------------------------------------
-  // Validate PPID
-  //-------------------------------------------------------------------------
+  // Validate identifier.
+  final validationMessage =
+      _validatePatientIdentifier(identifier);
 
-  if (ppid.isEmpty) {
+  if (validationMessage != null) {
 
     setState(() {
 
-      _errorMessage =
-          'Please enter the Patient PPID / ABHA ID.';
+      _errorMessage = validationMessage;
 
-      _foundPatient =
-          null;
-
-      _foundPatientDoctor =
-          null;
-
-      _foundPrescription =
-          null;
+      _foundPatient = null;
+      _foundPatientDoctor = null;
+      _foundPrescription = null;
 
     });
 
     return;
-
   }
-
 
   FocusScope.of(context).unfocus();
 
-
-  //-------------------------------------------------------------------------
-  // Start searching
-  //-------------------------------------------------------------------------
-
   setState(() {
 
-    _isSearching =
-        true;
+    _isSearching = true;
 
-    _errorMessage =
-        null;
+    _errorMessage = null;
 
-    _foundPatient =
-        null;
-
-    _foundPatientDoctor =
-        null;
-
-    _foundPrescription =
-        null;
+    _foundPatient = null;
+    _foundPatientDoctor = null;
+    _foundPrescription = null;
 
   });
-
 
   try {
 
     final repository =
         context.read<PatientRepository>();
 
-
-    //=======================================================================
-    // Find Patient By PPID
-    //=======================================================================
-
     final searchResult =
         await repository.findPatientByPpid(
-      ppid,
+      identifier.toUpperCase(),
     );
 
-
     if (!mounted) {
-
       return;
-
     }
 
-
     //=======================================================================
-    // Backend Failure
+    // BACKEND FAILURE
     //=======================================================================
 
     if (!searchResult.success) {
@@ -257,102 +258,78 @@ Future<void> _searchPatient() async {
         _errorMessage =
             searchResult.message.isNotEmpty
                 ? searchResult.message
-                : 'Patient not found.';
+                : 'Unable to find the patient. Please try again.';
 
       });
 
       return;
-
     }
 
-
     //=======================================================================
-    // Validate Result
+    // VALIDATE RESULT
     //=======================================================================
 
-    if (searchResult.data
-        is! PatientSearchResult) {
+    if (searchResult.data is! PatientSearchResult) {
 
       setState(() {
 
         _errorMessage =
-            'Invalid patient information received from server.';
+            'We received an invalid patient record. Please try again.';
 
       });
 
       return;
-
     }
 
-
     //=======================================================================
-    // Extract Composite Result
+    // EXTRACT PATIENT INFORMATION
     //=======================================================================
 
     final result =
-        searchResult.data
-            as PatientSearchResult;
-
-
-    //=======================================================================
-    // Patient Found
-    //=======================================================================
+        searchResult.data as PatientSearchResult;
 
     setState(() {
 
-      _foundPatient =
-          result.patient;
+      _foundPatient = result.patient;
 
-      _foundPatientDoctor =
-          result.patientDoctor;
+      _foundPatientDoctor = result.patientDoctor;
 
-      _foundPrescription =
-          result.prescription;
+      _foundPrescription = result.prescription;
 
-      _errorMessage =
-          null;
+      _errorMessage = null;
 
     });
 
-
-  }
-  catch (error) {
+  } catch (error, stackTrace) {
 
     if (!mounted) {
-
       return;
-
     }
 
-
+    // Unexpected screen-level exception.
     debugPrint(
-      'Patient PPID / ABHA ID SEARCH ERROR: $error',
+      'Patient search screen exception: ${error.runtimeType}',
     );
-
 
     setState(() {
 
       _errorMessage =
-          'Unable to search for the patient.';
+          'Unable to search for the patient. Please try again.';
 
     });
 
-  }
-  finally {
+  } finally {
 
     if (mounted) {
 
       setState(() {
 
-        _isSearching =
-            false;
+        _isSearching = false;
 
       });
 
     }
-
   }
-
 }
 
 
@@ -431,7 +408,7 @@ String? _extractAbhaId(String rawValue) {
       return;
     }
 
-    _ppidController.text = rawValue;
+    _ppidController.text = rawValue.toUpperCase();
   }
 
   await _searchPatient();
@@ -773,56 +750,125 @@ void _selectPatient() {
               height: 16,
             ),
 
+TextFormField(
 
-            TextFormField(
+  controller: _ppidController,
 
-              controller:
-                  _ppidController,
+  enabled: !_isSearching,
 
-              enabled:
-                  !_isSearching,
+  textCapitalization: TextCapitalization.characters,
 
-              textCapitalization:
-                  TextCapitalization.characters,
+  keyboardType: TextInputType.text,
 
-              autocorrect:
-                  false,
+  autocorrect: false,
 
-              onFieldSubmitted:
-                  (_) => _searchPatient(),
+  enableSuggestions: false,
 
-              decoration:
-                  InputDecoration(
+  inputFormatters: [
 
-                labelText:
-                    'Patient PPID / ABHA ID',
+    FilteringTextInputFormatter.allow(
+      RegExp(r'[A-Fa-f0-9]'),
+    ),
 
-                hintText:
-                    'Enter Patient PPID or ABHA ID',
+    LengthLimitingTextInputFormatter(14),
 
-                prefixIcon:
-                    const Icon(
-                  Icons.badge_outlined,
-                ),
+  ],
 
-                suffixIcon:
-                    IconButton(
+  onChanged: (_) {
 
-                  tooltip:
-                      'Scan QR Code',
+    if (_errorMessage != null ||
+        _foundPatient != null) {
 
-                  onPressed:
-                      _isSearching
-                          ? null
-                          : _scanQRCode,
+      setState(() {
 
-                  icon:
-                      const Icon(
-                    Icons.qr_code_scanner_rounded,
-                  ),
-                ),
-              ),
-            ),
+        _errorMessage = null;
+
+        _foundPatient = null;
+        _foundPatientDoctor = null;
+        _foundPrescription = null;
+
+      });
+    }
+  },
+
+  onFieldSubmitted: (_) => _searchPatient(),
+
+  decoration: InputDecoration(
+
+    labelText: 'Patient PPID / ABHA ID',
+
+    hintText: 'Enter Patient PPID or ABHA ID',
+
+    prefixIcon: const Icon(
+      Icons.badge_outlined,
+    ),
+
+    suffixIcon: IconButton(
+
+      tooltip: 'Scan QR Code',
+
+      onPressed: _isSearching
+          ? null
+          : _scanQRCode,
+
+      icon: const Icon(
+        Icons.qr_code_scanner_rounded,
+      ),
+
+    ),
+
+  ),
+
+),
+            // TextFormField(
+
+            //   controller:
+            //       _ppidController,
+
+            //   enabled:
+            //       !_isSearching,
+
+            //   textCapitalization:
+            //       TextCapitalization.characters,
+
+            //   autocorrect:
+            //       false,
+
+            //   onFieldSubmitted:
+            //       (_) => _searchPatient(),
+
+            //   decoration:
+            //       InputDecoration(
+
+            //     labelText:
+            //         'Patient PPID / ABHA ID',
+
+            //     hintText:
+            //         'Enter Patient PPID or ABHA ID',
+
+            //     prefixIcon:
+            //         const Icon(
+            //       Icons.badge_outlined,
+            //     ),
+
+            //     suffixIcon:
+            //         IconButton(
+
+            //       tooltip:
+            //           'Scan QR Code',
+
+            //       onPressed:
+            //           _isSearching
+            //               ? null
+            //               : _scanQRCode,
+
+            //       icon:
+            //           const Icon(
+            //         Icons.qr_code_scanner_rounded,
+            //       ),
+            //     ),
+            //   ),
+            // ),
 
 
             const SizedBox(
