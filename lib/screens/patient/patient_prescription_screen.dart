@@ -1883,9 +1883,11 @@ if (proceed != true) {
   // VITALS AND FOLLOW-UP VALIDATION
   //===============================================================
 
-  if (!await _validateVitals()) {
-    return;
-  }
+  final isValid = await _validateVitals();
+
+if (!mounted || !isValid) {
+  return;
+}
 
 //=========================================================================
 // Apply Latest Application Layout

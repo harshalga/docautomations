@@ -24,6 +24,9 @@ class _UpdatePatientAbhaScreenState
   final _ppidController = TextEditingController();
   final _abhaIdController = TextEditingController();
 
+  final _searchFormKey = GlobalKey<FormState>();
+final _abhaFormKey = GlobalKey<FormState>();
+
   Patient? _foundPatient;
 
   bool _isSearching = false;
@@ -38,21 +41,32 @@ class _UpdatePatientAbhaScreenState
     _abhaIdController.dispose();
     super.dispose();
   }
+String? _validatePpid(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return 'Patient PPID is required.';
+  }
 
+  final ppid = value.trim().toUpperCase();
+
+  if (!RegExp(r'^[A-F0-9]{12}$').hasMatch(ppid)) {
+    return 'Enter a valid 12-character PPID.';
+  }
+
+  return null;
+}
   //=======================================================================
   // SEARCH EXISTING PATIENT
   //=======================================================================
 
   Future<void> _searchPatient() async {
 
-    final ppid = _ppidController.text.trim();
+    if (_isSearching || _isSaving) return;
 
-    if (ppid.isEmpty) {
-      _showMessage('Please enter the patient PPID.');
-      return;
-    }
+  if (!(_searchFormKey.currentState?.validate() ?? false)) {
+    return;
+  }
 
-    FocusScope.of(context).unfocus();
+  final ppid = _ppidController.text.trim().toUpperCase();
 
     setState(() {
       _isSearching = true;
@@ -180,11 +194,15 @@ class _UpdatePatientAbhaScreenState
       return;
     }
 
-    setState(() {
-      _abhaIdController.text = abhaId;
-    });
+   setState(() {
+  _abhaIdController.text = abhaId;
+  _errorMessage = null;
+  _successMessage = null;
+});
 
-    _showMessage('ABHA ID scanned successfully.');
+_abhaFormKey.currentState?.validate();
+
+_showMessage('ABHA ID scanned successfully.');
   }
 
   //=======================================================================
@@ -192,39 +210,35 @@ class _UpdatePatientAbhaScreenState
   //=======================================================================
 
   Future<void> _saveAbhaId() async {
+  final patient = _foundPatient;
 
-    final patient = _foundPatient;
+  if (patient == null || _isSaving) return;
 
-    if (patient == null || _isSaving) return;
+  if (patient.abhaId?.trim().isNotEmpty == true) {
+    _showMessage('This patient already has an ABHA ID.');
+    return;
+  }
 
-    if (patient.abhaId?.trim().isNotEmpty == true) {
-      _showMessage('This patient already has an ABHA ID.');
-      return;
-    }
+  if (!(_abhaFormKey.currentState?.validate() ?? false)) {
+    return;
+  }
 
-    final abhaId = _abhaIdController.text.trim();
+  final abhaId = _abhaIdController.text.trim();
 
-    if (!RegExp(r'^\d{14}$').hasMatch(abhaId)) {
-      _showMessage(
-        'ABHA ID must contain exactly 14 digits.',
-      );
-      return;
-    }
+  if (patient.id.trim().isEmpty) {
+    _showMessage(
+      'Patient ID is unavailable. Cannot update ABHA ID.',
+    );
+    return;
+  }
 
-    if (patient.id.trim().isEmpty) {
-      _showMessage(
-        'Patient ID is unavailable. Cannot update ABHA ID.',
-      );
-      return;
-    }
+  FocusScope.of(context).unfocus();
 
-    FocusScope.of(context).unfocus();
-
-    setState(() {
-      _isSaving = true;
-      _errorMessage = null;
-      _successMessage = null;
-    });
+  setState(() {
+    _isSaving = true;
+    _errorMessage = null;
+    _successMessage = null;
+  });
 
     try {
 
@@ -335,7 +349,16 @@ Future<void> _scanPatientPpid() async {
   }
 
   // Patient QR is expected to contain the PPID.
-  final ppid = scannedValue.trim();
+  final ppid = scannedValue.trim().toUpperCase();
+
+final validationError = _validatePpid(ppid);
+
+if (validationError != null) {
+  _showMessage(
+    'Invalid patient QR code. $validationError',
+  );
+  return;
+}
 
   setState(() {
     _ppidController.text = ppid;
@@ -387,26 +410,56 @@ Future<void> _scanPatientPpid() async {
 
               const SizedBox(height: 12),
 
-              
-TextField(
-  controller: _ppidController,
-  enabled: !_isSearching && !_isSaving,
-  textCapitalization: TextCapitalization.characters,
-  decoration: InputDecoration(
-    labelText: 'Patient PPID',
-    hintText: 'Enter PPID or scan patient QR code',
-    prefixIcon: const Icon(Icons.badge_outlined),
-    border: const OutlineInputBorder(),
-    suffixIcon: IconButton(
-      tooltip: 'Scan Patient PPID',
-      icon: const Icon(Icons.qr_code_scanner),
-      onPressed: _isSearching || _isSaving
-          ? null
-          : _scanPatientPpid,
+   Form(
+  key: _searchFormKey,
+  child: TextFormField(
+    controller: _ppidController,
+    enabled: !_isSearching && !_isSaving,
+    textCapitalization: TextCapitalization.characters,
+    decoration: InputDecoration(
+      labelText: 'Patient PPID',
+      hintText: 'Enter PPID or scan patient QR code',
+      prefixIcon: const Icon(Icons.badge_outlined),
+      border: const OutlineInputBorder(),
+      suffixIcon: IconButton(
+        tooltip: 'Scan Patient PPID',
+        icon: const Icon(Icons.qr_code_scanner),
+        onPressed: _isSearching || _isSaving
+            ? null
+            : _scanPatientPpid,
+      ),
     ),
+    validator: _validatePpid,
+    onChanged: (_) {
+      if (_errorMessage != null || _successMessage != null) {
+        setState(() {
+          _errorMessage = null;
+          _successMessage = null;
+        });
+      }
+    },
+    onFieldSubmitted: (_) => _searchPatient(),
   ),
-  onSubmitted: (_) => _searchPatient(),
-),
+),           
+// TextField(
+//   controller: _ppidController,
+//   enabled: !_isSearching && !_isSaving,
+//   textCapitalization: TextCapitalization.characters,
+//   decoration: InputDecoration(
+//     labelText: 'Patient PPID',
+//     hintText: 'Enter PPID or scan patient QR code',
+//     prefixIcon: const Icon(Icons.badge_outlined),
+//     border: const OutlineInputBorder(),
+//     suffixIcon: IconButton(
+//       tooltip: 'Scan Patient PPID',
+//       icon: const Icon(Icons.qr_code_scanner),
+//       onPressed: _isSearching || _isSaving
+//           ? null
+//           : _scanPatientPpid,
+//     ),
+//   ),
+//   onSubmitted: (_) => _searchPatient(),
+// ),
 
 
               const SizedBox(height: 12),
@@ -520,41 +573,83 @@ TextField(
 
                   const SizedBox(height: 12),
 
-                  TextFormField(
+                  // TextFormField(
 
+                  //   controller: _abhaIdController,
+
+                  //   enabled: !_isSaving,
+
+                  //   keyboardType: TextInputType.number,
+
+                  //   maxLength: 14,
+
+                  //   inputFormatters: [
+                  //     FilteringTextInputFormatter.digitsOnly,
+                  //   ],
+
+                  //   decoration: InputDecoration(
+
+                  //     labelText: 'ABHA ID',
+
+                  //     hintText: 'Enter 14-digit ABHA ID',
+
+                  //     border: const OutlineInputBorder(),
+
+                  //     counterText: '',
+
+                  //     suffixIcon: IconButton(
+                  //       tooltip: 'Scan ABHA Card',
+                  //       icon: const Icon(
+                  //         Icons.qr_code_scanner,
+                  //       ),
+                  //       onPressed:
+                  //           _isSaving ? null : _scanAbhaCard,
+                  //     ),
+                  //   ),
+                  // ),
+                Form(
+                  key: _abhaFormKey,
+                  child: TextFormField(
                     controller: _abhaIdController,
-
                     enabled: !_isSaving,
-
                     keyboardType: TextInputType.number,
-
                     maxLength: 14,
-
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(14),
                     ],
-
                     decoration: InputDecoration(
-
                       labelText: 'ABHA ID',
-
                       hintText: 'Enter 14-digit ABHA ID',
-
                       border: const OutlineInputBorder(),
-
                       counterText: '',
-
                       suffixIcon: IconButton(
                         tooltip: 'Scan ABHA Card',
-                        icon: const Icon(
-                          Icons.qr_code_scanner,
-                        ),
-                        onPressed:
-                            _isSaving ? null : _scanAbhaCard,
+                        icon: const Icon(Icons.qr_code_scanner),
+                        onPressed: _isSaving ? null : _scanAbhaCard,
                       ),
                     ),
-                  ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'ABHA ID is required.';
+                      }
 
+                      if (!RegExp(r'^\d{14}$').hasMatch(value.trim())) {
+                        return 'ABHA ID must contain exactly 14 digits.';
+                      }
+
+                      return null;
+                    },
+                    onChanged: (_) {
+                      if (_errorMessage != null || _successMessage != null) {
+                        setState(() {
+                          _errorMessage = null;
+                          _successMessage = null;
+                        });
+                      }
+                    },
+                  ),
+                ),
                   const SizedBox(height: 16),
 
                   SizedBox(
