@@ -126,13 +126,13 @@ class _ManageProfileScreenState
     super.dispose();
   }
 
-  String? _requiredValidator(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'This field is required';
-    }
+  // String? _requiredValidator(String? value) {
+  //   if (value == null || value.trim().isEmpty) {
+  //     return 'This field is required';
+  //   }
 
-    return null;
-  }
+  //   return null;
+  // }
 
 
   Future<void> _openTimingFormatter() async {

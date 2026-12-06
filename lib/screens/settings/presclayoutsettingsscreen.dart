@@ -16,6 +16,8 @@ import 'package:docautomations/services/logger_service.dart';
 import 'dart:async';
 
 import 'package:docautomations/controllers/application_controller.dart';
+import 'package:docautomations/validationhandling/validation.dart';
+import 'package:docautomations/validationhandling/validator.dart';
 
 class PrescLayoutSettingsScreen extends StatefulWidget {
   const PrescLayoutSettingsScreen({super.key});
@@ -65,6 +67,9 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
   bool _showPrescriptionQRCode = true;
   bool _showWatermark = false;
   bool _showPageNumber = false;
+
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   //===========================================================================
   // Initialization
@@ -273,6 +278,11 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
 
   Future<void> _saveLayout() async {
     if (_layout == null || _saving) return;
+
+    // Validate all layout dimension fields.
+  if (!_formKey.currentState!.validate()) {
+    return;
+  }
 
     if (_selectedThemeId != null &&
         !_themes.any((theme) => theme.id == _selectedThemeId)) {
@@ -510,28 +520,31 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      children: [
-        if (_errorMessage != null) ...[
-          _buildWarning(_errorMessage!),
-          const SizedBox(height: 16),
-        ],
-        if (!_selectedThemeIsAvailable) ...[
-          _buildWarning(
-            "Your previously selected theme is no longer available. "
-            "Please select another active theme before saving.",
-          ),
-          const SizedBox(height: 16),
-        ],
-        _buildThemeSection(),
-        const SizedBox(height: 24),
-        _buildPageSection(),
-        const SizedBox(height: 24),
-        _buildDimensionsSection(),
-        const SizedBox(height: 24),
-        _buildPrintOptionsSection(),
+    return  Form(
+  key: _formKey,
+  child: ListView(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+    children: [
+      if (_errorMessage != null) ...[
+        _buildWarning(_errorMessage!),
+        const SizedBox(height: 16),
       ],
+      if (!_selectedThemeIsAvailable) ...[
+        _buildWarning(
+          "Your previously selected theme is no longer available. "
+          "Please select another active theme before saving.",
+        ),
+        const SizedBox(height: 16),
+      ],
+      _buildThemeSection(),
+      const SizedBox(height: 24),
+      _buildPageSection(),
+      const SizedBox(height: 24),
+      _buildDimensionsSection(),
+      const SizedBox(height: 24),
+      _buildPrintOptionsSection(),
+    ],
+  ),
     );
   }
 
@@ -800,33 +813,40 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
   }
 
   Widget _buildNumberField({
-    required String label,
-    required double value,
-    required ValueChanged<double> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: TextFormField(
-        key: ValueKey("$label-$value"),
-        initialValue: value.toString(),
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: "cm",
-          border: const OutlineInputBorder(),
-        ),
-        onChanged: (text) {
-          final parsed = double.tryParse(text);
-
-          if (parsed != null && parsed >= 0) {
-            onChanged(parsed);
-          }
-        },
+  required String label,
+  required double value,
+  required ValueChanged<double> onChanged,
+}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: TextFormField(
+      key: ValueKey("$label-$value"),
+      initialValue: value.toString(),
+      keyboardType: const TextInputType.numberWithOptions(
+        decimal: true,
       ),
-    );
-  }
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: "cm",
+        border: const OutlineInputBorder(),
+      ),
+      validator: Validator.apply<String>(
+        context,
+        const [
+          RequiredValidation<String>(),
+          DoubleValidation(),
+        ],
+      ),
+      onChanged: (text) {
+        final parsed = double.tryParse(text);
+
+        if (parsed != null && parsed >= 0) {
+          onChanged(parsed);
+        }
+      },
+    ),
+  );
+}
 
   //===========================================================================
   // Print Options
