@@ -3,6 +3,7 @@ import 'package:docautomations/controllers/application_controller.dart';
 import 'package:docautomations/repositories/doctor_repository.dart';
 import 'package:docautomations/screens/settings/create_timing_formatter_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:docautomations/datamodels/master/country.dart';
@@ -160,37 +161,47 @@ class _ManageProfileScreenState
 }
 
   
+
+
 Widget _field(
   String label,
   TextEditingController controller, {
   bool required = false,
-  bool mobileNumber = false,
-  TextInputType? keyboardType,
+  int? maxLength,
   int maxLines = 1,
   bool readOnly = false,
+  TextInputType? keyboardType,
+  List<Validation<String>> validations = const [],
+  List<TextInputFormatter> inputFormatters = const [],
 }) {
-  final List<Validation<String>> validations = [];
+  final fieldValidations = <Validation<String>>[
+    if (required)
+      const RequiredValidation<String>(),
 
-  if (required) {
-    validations.add(const RequiredValidation<String>());
-  }
+    if (maxLength != null)
+      MaxLengthValidation(maxLength),
 
-  if (mobileNumber) {
-    validations.add(const MobileNumberValidation());
-  }
+    ...validations,
+  ];
 
   return TextFormField(
     controller: controller,
     readOnly: readOnly,
     keyboardType: keyboardType,
     maxLines: maxLines,
-    validator: validations.isEmpty
+    maxLength: maxLength,
+    inputFormatters: inputFormatters,
+    validator: fieldValidations.isEmpty
         ? null
-        : Validator.apply<String>(context, validations),
+        : Validator.apply<String>(
+            context,
+            fieldValidations,
+          ),
     decoration: InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
       isDense: true,
+      counterText: '',
     ),
   );
 }
@@ -356,16 +367,24 @@ Widget _field(
                       'Doctor Name',
                       _nameController,
                       required: true,
+                      maxLength: 100,
+                      validations: const [
+                        NameValidation(),
+                      ],
                     ),
+
                     _field(
                       'Qualification',
                       _qualificationController,
                       required: true,
+                      maxLength: 100,
                     ),
+
                     _field(
                       'Specialization',
                       _specializationController,
                       required: true,
+                      maxLength: 100,
                     ),
                   ]),
                   _section('Medical Registration', [
@@ -373,27 +392,60 @@ Widget _field(
                       'Medical Registration Number',
                       _registrationNumberController,
                       required: true,
+                      maxLength: 50,
                     ),
+
                     _field(
                       'Registration Council / Authority',
                       _registrationAuthorityController,
                       required: true,
+                      maxLength: 100,
                     ),
                   ]),
                   _section('Clinic Details', [
-                    _field('Clinic Name', _clinicNameController, required: true),
+                                        _field(
+                      'Clinic Name',
+                      _clinicNameController,
+                      required: true,
+                      maxLength: 150,
+                    ),
+
                     _field(
                       'Clinic Address',
-                      _clinicAddressController ,
+                      _clinicAddressController,
                       required: true,
+                      maxLength: 300,
                       maxLines: 3,
                     ),
-                    _field('City', _cityController, required: true),
-                    _field('District', _districtController),
-                    _field('State', _stateController , required: true),
+
+                    _field(
+                      'City',
+                      _cityController,
+                      required: true,
+                      maxLength: 100,
+                    ),
+
+                    _field(
+                      'District',
+                      _districtController,
+                      maxLength: 100,
+                    ),
+
+                    _field(
+                      'State',
+                      _stateController,
+                      required: true,
+                      maxLength: 100,
+                    ),
                     DropdownButtonFormField<String>(
                       initialValue: countryExists ? _countryId : null,
                       isExpanded: true,
+                      validator: Validator.apply<String>(
+                        context,
+                        const [
+                          RequiredValidation<String>(),
+                        ],
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'Country',
                         border: OutlineInputBorder(),
@@ -413,10 +465,17 @@ Widget _field(
                       },
                     ),
                     _field(
-                      'PIN Code',
-                      _pinCodeController,
-                      required: true,
-                      keyboardType: TextInputType.number,
+                        'PIN Code',
+                        _pinCodeController,
+                        required: true,
+                        maxLength: 6,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        validations: const [
+                          PinCodeValidation(),
+                        ],
                       ),
 
                       
@@ -432,7 +491,9 @@ IntrinsicHeight(
         child: _field(
           'Consultation Timing',
           _consultationTimingController,
+          required: true,
           readOnly: true,
+          maxLength: 300,
           maxLines: 2,
         ),
       ),
@@ -480,30 +541,50 @@ IntrinsicHeight(
 
                   ]),
                   _section('Contact Details', [
-                    _field(
-                      'Mobile Number',
-                      _mobileController,
-                      required: true,
-                      mobileNumber: true,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    _field(
-                      'Alternate Mobile Number',
-                      _alternateMobileController,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    _field(
-                      'Login Email',
-                      _loginEmailController,
-                      readOnly: true,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    _field(
-                      'Website',
-                      _websiteController,
-                      keyboardType: TextInputType.url,
-                    ),
-                  ]),
+                      _field(
+                        'Mobile Number',
+                        _mobileController,
+                        required: true,
+                        maxLength: 10,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        validations: const [
+                          MobileNumberValidation(),
+                        ],
+                      ),
+
+                      _field(
+                        'Alternate Mobile Number',
+                        _alternateMobileController,
+                        maxLength: 10,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        validations: const [
+                          MobileNumberValidation(required: false),
+                        ],
+                      ),
+
+                      _field(
+                        'Login Email',
+                        _loginEmailController,
+                        readOnly: true,
+                        maxLength: 254,
+                      ),
+
+                      _field(
+                        'Website',
+                        _websiteController,
+                        maxLength: 200,
+                        keyboardType: TextInputType.url,
+                        validations: const [
+                          WebsiteValidation(),
+                        ],
+                      ),
+                    ]),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: _loading ? null : _saveProfile,

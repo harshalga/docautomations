@@ -62,7 +62,35 @@ class RequiredValidation<T> extends Validation<T> {
     return null;
   }
 }
+class WebsiteValidation extends Validation<String> {
+  const WebsiteValidation();
 
+  @override
+  String? validate(BuildContext context, String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+
+    final input = value.trim();
+
+    final normalized = input.contains('://')
+        ? input
+        : 'https://$input';
+
+    final uri = Uri.tryParse(normalized);
+
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        !uri.host.contains('.') ||
+        uri.host.startsWith('.') ||
+        uri.host.endsWith('.')) {
+      return 'Enter a valid website address';
+    }
+
+    return null;
+  }
+}
 // class MobileNumberValidation extends Validation<String> {
 //   const MobileNumberValidation();
 
