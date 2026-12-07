@@ -3,6 +3,8 @@ import 'package:docautomations/controllers/application_controller.dart';
 import 'package:docautomations/datamodels/master/patient_search_result.dart';
 import 'package:docautomations/repositories/patient_repository.dart';
 import 'package:docautomations/repositories/prescription_repository.dart';
+import 'package:docautomations/services/error_handler.dart';
+import 'package:docautomations/services/global_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -433,39 +435,33 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
   //-------------------------------------------------------------------------
   // Build
   //-------------------------------------------------------------------------
+@override
+Widget build(BuildContext context) {
+  return ChangeNotifierProvider.value(
+    value: controller,
+    child: Consumer<AddPrescriptionController>(
+      builder: (
+        context,
+        controller,
+        child,
+      ) {
+        // Always keep the Patient Prescription screen mounted.
+        // GlobalLoaderOverlay handles loading and interaction blocking.
 
-  @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: controller,
-      child: Consumer<AddPrescriptionController>(
-        builder: (
-          context,
-          controller,
-          child,
-        ) {
-          if (controller.isLoading) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(
-                widget.mode == PatientMode.newPatient
-                    ? "New Prescription"
-                    : "Patient Prescription",
-              ),
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              widget.mode == PatientMode.newPatient
+                  ? "New Prescription"
+                  : "Patient Prescription",
             ),
-            body: SafeArea(
-                child: Form(
-                key: _formKey,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
+          ),
+          body: SafeArea(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildPatientSection(),
@@ -479,12 +475,64 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
                 ),
               ),
             ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        );
+      },
+    ),
+  );
+}
+
+  // @override
+  // Widget build(BuildContext context) {
+  //   return ChangeNotifierProvider.value(
+  //     value: controller,
+  //     child: Consumer<AddPrescriptionController>(
+  //       builder: (
+  //         context,
+  //         controller,
+  //         child,
+  //       ) {
+  //         if (controller.isLoading) {
+  //           return const Scaffold(
+  //             body: Center(
+  //               child: CircularProgressIndicator(),
+  //             ),
+  //           );
+  //         }
+
+  //         return Scaffold(
+  //           appBar: AppBar(
+  //             title: Text(
+  //               widget.mode == PatientMode.newPatient
+  //                   ? "New Prescription"
+  //                   : "Patient Prescription",
+  //             ),
+  //           ),
+  //           body: SafeArea(
+  //               child: Form(
+  //               key: _formKey,
+  //               child: SingleChildScrollView(
+  //                 padding: const EdgeInsets.all(16),
+  //                 child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.stretch,
+  //                 children: [
+  //                   _buildPatientSection(),
+  //                   const SizedBox(height: 16),
+  //                   _buildConsultationSection(),
+  //                   const SizedBox(height: 16),
+  //                   _buildMedicineSection(),
+  //                   const SizedBox(height: 24),
+  //                   _buildGenerateButton(),
+  //                 ],
+  //               ),
+  //             ),
+  //           ),
+  //           ),
+  //         );
+  //       },
+  //     ),
+  //   );
+  // }
 
   //-------------------------------------------------------------------------
   // Patient Section
@@ -1725,20 +1773,22 @@ Widget _buildConsultationSection() {
   // Generate
   //-------------------------------------------------------------------------
 
+  
+
   Widget _buildGenerateButton() {
-    return SizedBox(
-      height: 52,
-      child: FilledButton.icon(
-        onPressed: controller.canGenerateNext ? _generatePrescription : null,
-        icon: const Icon(
-          Icons.print,
-        ),
-        label: const Text(
-          "Generate Prescription",
-        ),
-      ),
-    );
-  }
+  return SizedBox(
+    height: 52,
+    child: FilledButton.icon(
+      onPressed: controller.canGenerateNext
+          ? _generatePrescription
+          : null,
+      icon: const Icon(Icons.print),
+      label: const Text('Generate Prescription'),
+    ),
+  );
+}
+
+
 
   Patient _buildNewPatient() {
     return Patient(
@@ -1867,7 +1917,7 @@ if (proceed != true) {
 }
 
 
- Future<void> _generatePrescription() async {
+Future<void> _generatePrescription() async {
 
   //===============================================================
   // FORM VALIDATION
@@ -1986,143 +2036,127 @@ if (_hasAbhaId == true) {
 
     controller.prescription.printLetterHead = controller.printLetterhead;
 
+    
     // =========================================================================
-    // Persist prescription
-    // =========================================================================
-
-    final result = await controller.generatePrescription();
-
-    if (!mounted) {
-      return;
-    }
-
-    // =========================================================================
-    // Handle backend failure
+    // Activate Global Loader
+    // All interactive validation is now complete.
     // =========================================================================
 
-    if (!result.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.message,
-          ),
-        ),
-      );
+    final loader = context.read<GlobalLoader>();
 
-      return;
-    }
-
-    // =========================================================================
-    // Extract backend response
-    // =========================================================================
-
-    if (result.data is! Map) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Prescription was saved, but PDF data was not returned.",
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    final data = Map<String, dynamic>.from(
-      result.data as Map,
+    loader.show(
+      message: 'Generating prescription...',
     );
 
-    // =========================================================================
-    // Extract persisted snapshot
-    // =========================================================================
+    await WidgetsBinding.instance.endOfFrame;
 
-    final snapshotJson = data["snapshot"];
-
-    if (snapshotJson is! Map) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Prescription was saved, but its snapshot was not returned.",
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    final snapshot = PrescriptionSnapshot.fromJson(
-      Map<String, dynamic>.from(
-        snapshotJson,
-      ),
-    );
-
-    // =========================================================================
-    // Prescription date
-    // =========================================================================
-
-    final prescriptionDate = data["prescriptionDate"]?.toString();
-
-    if (prescriptionDate == null || prescriptionDate.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Prescription was saved, but its date was not returned.",
-          ),
-        ),
-      );
-
-      return;
-    }
-
-    // // =========================================================================
-    // // Prescription QR
-    // // =========================================================================
-    // //
-    // // The backend can later return a secure QR URL/token here.
-    // //
-    // // Example:
-    // //
-    // // https://prescriptor.app/r/abc123
-    // //
-    // // We intentionally do NOT put the prescription JSON into the QR code.
-    // // =========================================================================
-
-    // final prescriptionQrData =
-    //     data["prescriptionQrData"]?.toString();
-
-    // =========================================================================
-// Patient QR
-// =========================================================================
-//
-// The QR code contains only the patient's PPID.
-// No prescription, diagnosis, medicine, or clinical data is stored in QR.
-// =========================================================================
-   
-   final patientIdentifier =
-    snapshot.patient.abhaId?.trim().isNotEmpty == true
-        ? snapshot.patient.abhaId!.trim()
-        : snapshot.patient.ppid;
-
-final prescriptionQrData =
-    _buildPatientQrData(patientIdentifier);
-
-    // =========================================================================
-    // Generate PDF
-    // =========================================================================
+    Uint8List? pdfBytes;
 
     try {
-      // final applicationController =
-      // context.read<ApplicationController>();
+      // =========================================================================
+      // Persist prescription
+      // =========================================================================
+
+      final result = await controller.generatePrescription();
+
+      if (!mounted) return;
+
+      if (!result.success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message),
+          ),
+        );
+
+        return;
+      }
+
+      // =========================================================================
+      // Extract backend response
+      // =========================================================================
+
+      if (result.data is! Map) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Prescription was saved, but PDF data was not returned.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      final data = Map<String, dynamic>.from(
+        result.data as Map,
+      );
+
+      // =========================================================================
+      // Extract persisted snapshot
+      // =========================================================================
+
+      final snapshotJson = data["snapshot"];
+
+      if (snapshotJson is! Map) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Prescription was saved, but its snapshot was not returned.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      final snapshot = PrescriptionSnapshot.fromJson(
+        Map<String, dynamic>.from(snapshotJson),
+      );
+
+      // =========================================================================
+      // Prescription date
+      // =========================================================================
+
+      final prescriptionDate = data["prescriptionDate"]?.toString();
+
+      if (prescriptionDate == null || prescriptionDate.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Prescription was saved, but its date was not returned.",
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      // =========================================================================
+      // Patient QR
+      // =========================================================================
+
+      final patientIdentifier =
+          snapshot.patient.abhaId?.trim().isNotEmpty == true
+              ? snapshot.patient.abhaId!.trim()
+              : snapshot.patient.ppid;
+
+      final prescriptionQrData =
+          _buildPatientQrData(patientIdentifier);
+
+      // =========================================================================
+      // Generate PDF
+      // =========================================================================
 
       final doctorId = applicationController.currentDoctorId;
 
-      final doctorProfile = applicationController.masterData.doctorProfile;
+      final doctorProfile =
+          applicationController.masterData.doctorProfile;
 
       if (doctorId == null || doctorId.isEmpty) {
         throw Exception('Doctor ID is not available.');
       }
 
-      final Uint8List pdfBytes = await pdfService.generatePrescriptionPdf(
+      pdfBytes = await pdfService.generatePrescriptionPdf(
         doctorId: doctorId,
         doctorProfile: doctorProfile,
         snapshot: snapshot,
@@ -2133,36 +2167,47 @@ final prescriptionQrData =
         ),
       );
 
-      if (!mounted) {
-        return;
+    } catch (error, stackTrace) {
+      ErrorHandler.handle(error, stack: stackTrace);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Unable to generate prescription: $error",
+            ),
+          ),
+        );
       }
 
-      // =========================================================================
-      // Open Print Preview
-      // =========================================================================
+      return;
 
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PrintPreviewScreen(
-            pdfBytes: pdfBytes,
-          ),
-        ),
-      );
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Unable to generate prescription PDF: $error",
-          ),
-        ),
-      );
+    } finally {
+      // Always hide the loader, including on failure or early return.
+      loader.hide();
     }
-  }
+
+    // =========================================================================
+    // Open Print Preview
+    // Loader is already hidden because the PDF is ready.
+    // =========================================================================
+
+    if (!mounted || pdfBytes == null) {
+      return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PrintPreviewScreen(
+          pdfBytes: pdfBytes!,
+        ),
+      ),
+    );
+}
+    
+
+
 
   String _buildPatientQrData(
     String ppid,

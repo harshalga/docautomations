@@ -4,6 +4,9 @@ import 'package:docautomations/services/support_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:docautomations/services/global_loader.dart';
+import 'package:docautomations/commonwidget/global_loader_overlay.dart';
+
 import 'dart:async';
 import 'dart:ui';
 
@@ -179,6 +182,10 @@ final themeRepository = ThemeRepository(
     MultiProvider(
      providers: [
 
+      ChangeNotifierProvider(
+  create: (_) => GlobalLoader(),
+),
+
   //---------------------------------------------------------------------
   // AUTHENTICATION
   //---------------------------------------------------------------------
@@ -268,6 +275,12 @@ class PrescriptorApp extends StatelessWidget {
       //-------------------------------------------------------------------------
 
        theme: AppTheme.light,
+
+       builder: (context, child) {
+    return GlobalLoaderOverlay(
+      child: child ?? const SizedBox.shrink(),
+    );
+  },
        // ThemeData(
       //   useMaterial3: true,
 

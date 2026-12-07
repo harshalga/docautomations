@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:docautomations/services/global_loader.dart';
 
 class PrintPreviewScreen extends StatefulWidget {
   final Uint8List pdfBytes; // The generated PDF bytes
@@ -18,25 +20,84 @@ class PrintPreviewScreen extends StatefulWidget {
 class _PrintPreviewScreenState extends State<PrintPreviewScreen> {
   bool _isSharing = false;
 
+Future<Uint8List> _buildPdf(format) async {
+  try {
+    final bytes = widget.pdfBytes;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      context.read<GlobalLoader>().hide();
+    });
+
+    return bytes;
+
+  } catch (e, s) {
+
+    if (mounted) {
+      context.read<GlobalLoader>().hide();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to load PDF: $e'),
+        ),
+      );
+    }
+
+    ErrorHandler.handle(e, stack: s);
+
+    rethrow;
+  }
+}
+  // Future<void> _sharePdf() async {
+  //   setState(() => _isSharing = true);
+  //   try {
+  //     final dir = await getTemporaryDirectory();
+  //     final file = File('${dir.path}/prescription_preview.pdf');
+  //     await file.writeAsBytes(widget.pdfBytes);
+  //     await Share.shareXFiles(
+  //       [XFile(file.path)],
+  //       text: 'Prescription from Prescriptor',
+  //     );
+  //   } catch (e,s) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text("Error sharing PDF: $e")),
+  //     );
+  //     ErrorHandler.handle(e,stack: s);
+  //   } finally {
+  //     setState(() => _isSharing = false);
+  //   }
+  // }
+
   Future<void> _sharePdf() async {
-    setState(() => _isSharing = true);
-    try {
+  final loader = context.read<GlobalLoader>();
+
+  try {
+    await loader.run(() async {
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/prescription_preview.pdf');
+
+      final file = File(
+        '${dir.path}/prescription_preview.pdf',
+      );
+
       await file.writeAsBytes(widget.pdfBytes);
+
       await Share.shareXFiles(
         [XFile(file.path)],
         text: 'Prescription from Prescriptor',
       );
-    } catch (e,s) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error sharing PDF: $e")),
-      );
-      ErrorHandler.handle(e,stack: s);
-    } finally {
-      setState(() => _isSharing = false);
-    }
+    }, message: 'Sharing prescription...');
+
+  } catch (e, s) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Error sharing PDF: $e')),
+    );
+
+    ErrorHandler.handle(e, stack: s);
   }
+}
 
   // 🔹 Helper Widget for PDF Preview Area
   Widget buildPreviewContent() {
@@ -56,7 +117,7 @@ class _PrintPreviewScreenState extends State<PrintPreviewScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
         child: PdfPreview(
-          build: (format) async => widget.pdfBytes,
+          build:  _buildPdf,// (format) async => widget.pdfBytes,
           canChangePageFormat: false,
           canChangeOrientation: false,
           allowSharing: false,
@@ -157,9 +218,31 @@ class _PrintPreviewScreenState extends State<PrintPreviewScreen> {
                         ),
                       ),
                       onPressed: () async {
-                        await Printing.layoutPdf(
-                            onLayout: (format) async => widget.pdfBytes);
-                      },
+                          final loader = context.read<GlobalLoader>();
+
+                          try {
+                            await loader.run(
+                              () async {
+                                await Printing.layoutPdf(
+                                  onLayout: (format) async => widget.pdfBytes,
+                                );
+                              },
+                              message: 'Preparing prescription for printing...',
+                            );
+                          } catch (e, s) {
+                            if (!context.mounted) return;
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Printing failed: $e')),
+                            );
+
+                            ErrorHandler.handle(e, stack: s);
+                          }
+                        },
+                      // onPressed: () async {
+                      //   await Printing.layoutPdf(
+                      //       onLayout: (format) async => widget.pdfBytes);
+                      // },
                       icon: const Icon(Icons.print),
                       label: const Text(
                         "Print",
