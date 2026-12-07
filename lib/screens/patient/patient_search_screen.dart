@@ -7,6 +7,7 @@ import 'package:docautomations/datamodels/master/patient.dart';
 import 'package:docautomations/repositories/patient_repository.dart';
 import 'package:docautomations/datamodels/master/patient_search_result.dart';
 import 'package:flutter/services.dart';
+import 'package:docautomations/services/global_loader.dart';
 
 
 //=============================================================================
@@ -193,27 +194,31 @@ String? _validatePatientIdentifier(String value) {
 
 Future<void> _searchPatient() async {
 
-  // Prevent duplicate requests.
+  //===============================================================
+  // PREVENT DUPLICATE REQUESTS
+  //===============================================================
+
   if (_isSearching) {
     return;
   }
 
+  //===============================================================
+  // VALIDATE PATIENT IDENTIFIER
+  //===============================================================
+
   final identifier = _ppidController.text.trim();
 
-  // Validate identifier.
   final validationMessage =
       _validatePatientIdentifier(identifier);
 
   if (validationMessage != null) {
 
     setState(() {
-
       _errorMessage = validationMessage;
 
       _foundPatient = null;
       _foundPatientDoctor = null;
       _foundPrescription = null;
-
     });
 
     return;
@@ -221,8 +226,19 @@ Future<void> _searchPatient() async {
 
   FocusScope.of(context).unfocus();
 
-  setState(() {
+  //===============================================================
+  // GET REQUIRED PROVIDERS
+  //===============================================================
 
+  final loader = context.read<GlobalLoader>();
+
+  final repository = context.read<PatientRepository>();
+
+  //===============================================================
+  // UPDATE SEARCH STATE
+  //===============================================================
+
+  setState(() {
     _isSearching = true;
 
     _errorMessage = null;
@@ -230,107 +246,247 @@ Future<void> _searchPatient() async {
     _foundPatient = null;
     _foundPatientDoctor = null;
     _foundPrescription = null;
-
   });
 
-  try {
+  //===============================================================
+  // EXECUTE SEARCH WITH GLOBAL LOADER
+  //===============================================================
 
-    final repository =
-        context.read<PatientRepository>();
+  await loader.run(
+    () async {
 
-    final searchResult =
-        await repository.findPatientByPpid(
-      identifier.toUpperCase(),
-    );
+      try {
 
-    if (!mounted) {
-      return;
-    }
+        //=========================================================
+        // SEARCH PATIENT
+        //=========================================================
 
-    //=======================================================================
-    // BACKEND FAILURE
-    //=======================================================================
+        final searchResult =
+            await repository.findPatientByPpid(
+          identifier.toUpperCase(),
+        );
 
-    if (!searchResult.success) {
+        if (!mounted) {
+          return;
+        }
 
-      setState(() {
+        //=========================================================
+        // BACKEND FAILURE
+        //=========================================================
 
-        _errorMessage =
-            searchResult.message.isNotEmpty
-                ? searchResult.message
-                : 'Unable to find the patient. Please try again.';
+        if (!searchResult.success) {
 
-      });
+          setState(() {
+            _errorMessage =
+                searchResult.message.isNotEmpty
+                    ? searchResult.message
+                    : 'Unable to find the patient. Please try again.';
+          });
 
-      return;
-    }
+          return;
+        }
 
-    //=======================================================================
-    // VALIDATE RESULT
-    //=======================================================================
+        //=========================================================
+        // VALIDATE RESULT
+        //=========================================================
 
-    if (searchResult.data is! PatientSearchResult) {
+        if (searchResult.data is! PatientSearchResult) {
 
-      setState(() {
+          setState(() {
+            _errorMessage =
+                'We received an invalid patient record. Please try again.';
+          });
 
-        _errorMessage =
-            'We received an invalid patient record. Please try again.';
+          return;
+        }
 
-      });
+        //=========================================================
+        // EXTRACT PATIENT INFORMATION
+        //=========================================================
 
-      return;
-    }
+        final result =
+            searchResult.data as PatientSearchResult;
 
-    //=======================================================================
-    // EXTRACT PATIENT INFORMATION
-    //=======================================================================
+        setState(() {
+          _foundPatient = result.patient;
 
-    final result =
-        searchResult.data as PatientSearchResult;
+          _foundPatientDoctor = result.patientDoctor;
 
-    setState(() {
+          _foundPrescription = result.prescription;
 
-      _foundPatient = result.patient;
+          _errorMessage = null;
+        });
 
-      _foundPatientDoctor = result.patientDoctor;
+      } catch (error, stackTrace) {
 
-      _foundPrescription = result.prescription;
+        debugPrint(
+          'Patient search screen exception: ${error.runtimeType}',
+        );
 
-      _errorMessage = null;
+        debugPrintStack(stackTrace: stackTrace);
 
-    });
+        if (!mounted) {
+          return;
+        }
 
-  } catch (error, stackTrace) {
+        setState(() {
+          _errorMessage =
+              'Unable to search for the patient. Please try again.';
+        });
 
-    if (!mounted) {
-      return;
-    }
+      } finally {
 
-    // Unexpected screen-level exception.
-    debugPrint(
-      'Patient search screen exception: ${error.runtimeType}',
-    );
-
-    setState(() {
-
-      _errorMessage =
-          'Unable to search for the patient. Please try again.';
-
-    });
-
-  } finally {
-
-    if (mounted) {
-
-      setState(() {
-
-        _isSearching = false;
-
-      });
-
-    }
-  }
+        if (mounted) {
+          setState(() {
+            _isSearching = false;
+          });
+        }
+      }
+    },
+    message: 'Searching patient...',
+  );
 }
+
+// Future<void> _searchPatient() async {
+
+//   // Prevent duplicate requests.
+//   if (_isSearching) {
+//     return;
+//   }
+
+//   final identifier = _ppidController.text.trim();
+
+//   // Validate identifier.
+//   final validationMessage =
+//       _validatePatientIdentifier(identifier);
+
+//   if (validationMessage != null) {
+
+//     setState(() {
+
+//       _errorMessage = validationMessage;
+
+//       _foundPatient = null;
+//       _foundPatientDoctor = null;
+//       _foundPrescription = null;
+
+//     });
+
+//     return;
+//   }
+
+//   FocusScope.of(context).unfocus();
+
+//   setState(() {
+
+//     _isSearching = true;
+
+//     _errorMessage = null;
+
+//     _foundPatient = null;
+//     _foundPatientDoctor = null;
+//     _foundPrescription = null;
+
+//   });
+
+//   try {
+
+//     final repository =
+//         context.read<PatientRepository>();
+
+//     final searchResult =
+//         await repository.findPatientByPpid(
+//       identifier.toUpperCase(),
+//     );
+
+//     if (!mounted) {
+//       return;
+//     }
+
+//     //=======================================================================
+//     // BACKEND FAILURE
+//     //=======================================================================
+
+//     if (!searchResult.success) {
+
+//       setState(() {
+
+//         _errorMessage =
+//             searchResult.message.isNotEmpty
+//                 ? searchResult.message
+//                 : 'Unable to find the patient. Please try again.';
+
+//       });
+
+//       return;
+//     }
+
+//     //=======================================================================
+//     // VALIDATE RESULT
+//     //=======================================================================
+
+//     if (searchResult.data is! PatientSearchResult) {
+
+//       setState(() {
+
+//         _errorMessage =
+//             'We received an invalid patient record. Please try again.';
+
+//       });
+
+//       return;
+//     }
+
+//     //=======================================================================
+//     // EXTRACT PATIENT INFORMATION
+//     //=======================================================================
+
+//     final result =
+//         searchResult.data as PatientSearchResult;
+
+//     setState(() {
+
+//       _foundPatient = result.patient;
+
+//       _foundPatientDoctor = result.patientDoctor;
+
+//       _foundPrescription = result.prescription;
+
+//       _errorMessage = null;
+
+//     });
+
+//   } catch (error, stackTrace) {
+
+//     if (!mounted) {
+//       return;
+//     }
+
+//     // Unexpected screen-level exception.
+//     debugPrint(
+//       'Patient search screen exception: ${error.runtimeType}',
+//     );
+
+//     setState(() {
+
+//       _errorMessage =
+//           'Unable to search for the patient. Please try again.';
+
+//     });
+
+//   } finally {
+
+//     if (mounted) {
+
+//       setState(() {
+
+//         _isSearching = false;
+
+//       });
+
+//     }
+//   }
+// }
 
 
   
@@ -820,55 +976,7 @@ TextFormField(
   ),
 
 ),
-            // TextFormField(
-
-            //   controller:
-            //       _ppidController,
-
-            //   enabled:
-            //       !_isSearching,
-
-            //   textCapitalization:
-            //       TextCapitalization.characters,
-
-            //   autocorrect:
-            //       false,
-
-            //   onFieldSubmitted:
-            //       (_) => _searchPatient(),
-
-            //   decoration:
-            //       InputDecoration(
-
-            //     labelText:
-            //         'Patient PPID / ABHA ID',
-
-            //     hintText:
-            //         'Enter Patient PPID or ABHA ID',
-
-            //     prefixIcon:
-            //         const Icon(
-            //       Icons.badge_outlined,
-            //     ),
-
-            //     suffixIcon:
-            //         IconButton(
-
-            //       tooltip:
-            //           'Scan QR Code',
-
-            //       onPressed:
-            //           _isSearching
-            //               ? null
-            //               : _scanQRCode,
-
-            //       icon:
-            //           const Icon(
-            //         Icons.qr_code_scanner_rounded,
-            //       ),
-            //     ),
-            //   ),
-            // ),
+           
 
 
             const SizedBox(
@@ -876,49 +984,30 @@ TextFormField(
             ),
 
 
+            
+
+
             SizedBox(
+              height: 50,
+              child: FilledButton.icon(
 
-              height:
-                  50,
+                onPressed: _isSearching
+                    ? null
+                    : _searchPatient,
 
-              child:
-                  FilledButton.icon(
+                icon: const Icon(
+                  Icons.search_rounded,
+                ),
 
-                onPressed:
-                    _isSearching
-                        ? null
-                        : _searchPatient,
-
-                icon:
-                    _isSearching
-
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child:
-                                CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                            ),
-                          )
-
-                        : const Icon(
-                            Icons.search_rounded,
-                          ),
-
-                label:
-                    Text(
-                  _isSearching
-                      ? 'Searching...'
-                      : 'Search Patient',
-
-                  style:
-                      const TextStyle(
-                    fontWeight:
-                        FontWeight.w700,
+                label: const Text(
+                  'Search Patient',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ),
+
           ],
         ),
       ),
