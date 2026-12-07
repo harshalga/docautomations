@@ -61,6 +61,14 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  // Tracks every TextFormField created through _textField().
+final Map<
+    TextEditingController,
+    GlobalKey<FormFieldState<String>>
+> _textFieldKeys = {};
+
+final Map<TextEditingController, FocusNode> _textFieldFocusNodes = {};
+
   bool _initialized = false;
 
   String? _selectedBloodGroup;
@@ -428,6 +436,14 @@ class _PatientPrescriptionScreenState extends State<PatientPrescriptionScreen> {
 
     _guardianFocusNode.removeListener(_onGuardianFocusChanged);
     _guardianFocusNode.dispose();
+
+    // Dispose dynamically registered text field FocusNodes.
+      for (final focusNode in _textFieldFocusNodes.values) {
+        focusNode.dispose();
+      }
+
+      _textFieldFocusNodes.clear();
+      _textFieldKeys.clear();
 
     super.dispose();
   }
@@ -1925,9 +1941,12 @@ Future<void> _generatePrescription() async {
 
   FocusScope.of(context).unfocus();
 
-  if (!_formKey.currentState!.validate()) {
-    return;
-  }
+if (!_formKey.currentState!.validate()) {
+
+  await _focusFirstInvalidTextField();
+
+  return;
+}
 
   //===============================================================
   // VITALS AND FOLLOW-UP VALIDATION
@@ -2257,7 +2276,31 @@ if (_hasAbhaId == true) {
   });
 }
 
-  
+  //-------------------------------------------------------------------------
+// Focus First Invalid Text Field
+//-------------------------------------------------------------------------
+
+Future<void> _focusFirstInvalidTextField() async {
+
+  // Allow validation errors to be rendered first.
+  await WidgetsBinding.instance.endOfFrame;
+
+  if (!mounted) return;
+
+  // Map preserves insertion order, matching the order in which
+  // the text fields are constructed in the form.
+  for (final entry in _textFieldKeys.entries) {
+
+    final fieldState = entry.value.currentState;
+
+    if (fieldState?.hasError == true) {
+
+      _textFieldFocusNodes[entry.key]?.requestFocus();
+
+      return;
+    }
+  }
+}
 
   Future<void> _selectFollowUpDate() async {
   final today = DateUtils.dateOnly(DateTime.now());
@@ -2299,6 +2342,17 @@ if (_hasAbhaId == true) {
   List<Validation<String>> validations = const [],
   List<TextInputFormatter> inputFormatters = const [],
 }) {
+
+  final fieldKey = _textFieldKeys.putIfAbsent(
+  controller,
+  () => GlobalKey<FormFieldState<String>>(),
+);
+
+final fieldFocusNode = _textFieldFocusNodes.putIfAbsent(
+  controller,
+  () => FocusNode(),
+);
+
   final fieldValidations = <Validation<String>>[
     if (required) const RequiredValidation<String>(),
     ...validations,
@@ -2308,8 +2362,11 @@ if (_hasAbhaId == true) {
     padding: const EdgeInsets.only(
       bottom: 12,
     ),
-    child: TextFormField(
-      controller: controller,
+   child: TextFormField(
+  key: fieldKey,
+  controller: controller,
+  focusNode: fieldFocusNode,
+  
       maxLines: maxLines,
       maxLength: maxLength,
       keyboardType: keyboardType,
