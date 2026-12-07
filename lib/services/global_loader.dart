@@ -10,6 +10,10 @@ class GlobalLoader extends ChangeNotifier {
 
   String get message => _message;
 
+  //===============================================================
+  // SHOW GLOBAL LOADER
+  //===============================================================
+
   void show({
     String message = 'Please wait...',
   }) {
@@ -17,6 +21,10 @@ class GlobalLoader extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
   }
+
+  //===============================================================
+  // HIDE GLOBAL LOADER
+  //===============================================================
 
   void hide() {
     if (!_isLoading) return;
@@ -27,6 +35,10 @@ class GlobalLoader extends ChangeNotifier {
     notifyListeners();
   }
 
+  //===============================================================
+  // EXECUTE OPERATION WITH GLOBAL LOADER
+  //===============================================================
+
   Future<T> run<T>(
     Future<T> Function() operation, {
     String message = 'Please wait...',
@@ -34,8 +46,13 @@ class GlobalLoader extends ChangeNotifier {
     show(message: message);
 
     try {
+      // Allow the overlay to render before starting the operation.
+      await WidgetsBinding.instance.endOfFrame;
+
       return await operation();
+
     } finally {
+      // Always hide the loader, including when an exception occurs.
       hide();
     }
   }

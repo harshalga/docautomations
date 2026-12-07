@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 
+
+
 //=============================================================================
 // SPLASH SCREEN
 //=============================================================================
@@ -100,92 +102,93 @@ class _SplashScreenState extends State<SplashScreen>
   //-------------------------------------------------------------------------
   // BUILD
   //-------------------------------------------------------------------------
+ 
+@override
+Widget build(BuildContext context) {
 
-  @override
-  Widget build(BuildContext context) {
+  final theme = Theme.of(context);
 
-    final theme = Theme.of(context);
+  //final globalLoader = context.watch<GlobalLoader>();
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+  return Scaffold(
+    backgroundColor: theme.colorScheme.surface,
 
-      body: SafeArea(
-        child: Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
+    body: SafeArea(
+      child: Center(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
 
-            child: ScaleTransition(
-              scale: _scaleAnimation,
+          child: ScaleTransition(
+            scale: _scaleAnimation,
 
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
 
-                children: [
+              children: [
 
-                  //=============================================================
-                  // APPLICATION LOGO
-                  //=============================================================
+                //=============================================================
+                // APPLICATION LOGO
+                //=============================================================
 
-                  _buildLogo(theme),
+                
+                _buildBranding(theme),
+                const SizedBox(height: 28),
 
-                  const SizedBox(height: 28),
+                //=============================================================
+                // APPLICATION NAME
+                //=============================================================
 
+                Text(
+                  'PRESCRIPTOR',
 
-                  //=============================================================
-                  // APPLICATION NAME
-                  //=============================================================
-
-                  Text(
-                    'PRESCRIPTOR',
-
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
-                    ),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
                   ),
+                ),
 
-                  const SizedBox(height: 8),
+                const SizedBox(height: 8),
 
+                //=============================================================
+                // APPLICATION DESCRIPTION
+                //=============================================================
 
-                  //=============================================================
-                  // APPLICATION DESCRIPTION
-                  //=============================================================
+                Text(
+                  'Medical Prescription Management',
 
-                  Text(
-                    'Medical Prescription Management',
+                  textAlign: TextAlign.center,
 
-                    textAlign: TextAlign.center,
-
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
+                ),
 
-                  const SizedBox(height: 40),
+                const SizedBox(height: 40),
 
+                //=============================================================
+                // LOADING INDICATOR
+                // Show only when global loader is inactive.
+                //=============================================================
 
-                  //=============================================================
-                  // LOADING INDICATOR
-                  //=============================================================
-
+                //if (!globalLoader.isLoading)
                   SizedBox(
                     width: 28,
                     height: 28,
 
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-
                       color: theme.colorScheme.primary,
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
 
 
   //-------------------------------------------------------------------------
@@ -200,31 +203,60 @@ class _SplashScreenState extends State<SplashScreen>
   //
   //-------------------------------------------------------------------------
 
-  Widget _buildLogo(ThemeData theme) {
+Widget _buildBranding(ThemeData theme)
+{
+  return Container(
+        width:
+            150,
 
-    return Container(
-      width: 100,
-      height: 100,
+        height:
+            150,
 
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
+        decoration:
+            BoxDecoration(
+
+          borderRadius:
+              BorderRadius.circular(35),
+
+          boxShadow: const [
+
+            BoxShadow(
+              color:
+                  Color(0x18000000),
+
+              blurRadius:
+                  10,
+
+              offset:
+                  Offset(0, 4),
+            ),
+          ],
+        ),
 
       child: 
-      //Icon(
-     //   Icons.medical_services_rounded,
+            ClipRRect(
 
-    //    size: 56,
+          borderRadius:
+              BorderRadius.circular(35),
 
-   //     color: theme.colorScheme.onPrimaryContainer,
-   //   )
-      Image.asset(
-                    'assets/icon/app_logo.png',
-                    width: 96,
-                    height: 96,
-                    fit: BoxFit.contain,
-                  ),
-    );
-  }
+          child:
+              Image.asset(
+
+            'assets/icon/app_logo.png',
+
+            width:
+                150,
+
+            height:
+                150,
+
+            fit:
+                BoxFit.cover,
+          ),
+        ),
+      );
+
+}
+
+  
 }

@@ -9,6 +9,7 @@ import 'package:docautomations/services/logger_service.dart';
 
 import 'package:docautomations/providers/authentication_provider.dart';
 import 'package:docautomations/services/support_api_service.dart';
+import 'package:docautomations/services/global_loader.dart';
 
 
 
@@ -222,47 +223,7 @@ Future<void> _openDemoPlaylist() async {
 }
 
 
-// Future<void> _shareLogs() async {
-//   try {
-//     final content = await LoggerService.getLogContent();
 
-//     if (!mounted) return;
-
-//     if (content == null) {
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         const SnackBar(
-//           content: Text('No logs available'),
-//         ),
-//       );
-//       return;
-//     }
-
-//     final tempDir = await getTemporaryDirectory();
-//     final file = File(
-//       '${tempDir.path}/prescriptor_logs.txt',
-//     );
-
-//     await file.writeAsString(content, flush: true);
-
-//     if (!mounted) return;
-
-//     await Share.shareXFiles(
-//       [XFile(file.path)],
-//       subject: 'Prescriptor App – Login Logs',
-//       text: 'Please find attached logs.',
-//     );
-//   } catch (error) {
-//     if (!mounted) return;
-
-//     ScaffoldMessenger.of(context).showSnackBar(
-//       const SnackBar(
-//         content: Text('Unable to share logs'),
-//       ),
-//     );
-
-//     debugPrint('Unable to share logs: $error');
-//   }
-// }
 
 
 
@@ -271,77 +232,43 @@ Future<void> _openDemoPlaylist() async {
   // LOGIN
   //-------------------------------------------------------------------------
 
-  Future<void> _login() async {
-
-    //-------------------------------------------------------------------------
-    // VALIDATE FORM
-    //-------------------------------------------------------------------------
-
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
 
 
-    FocusScope.of(context).unfocus();
+Future<void> _login() async {
 
-
-    //-------------------------------------------------------------------------
-    // GET AUTHENTICATION PROVIDER
-    //-------------------------------------------------------------------------
-
-    final authenticationProvider =
-        context.read<AuthenticationProvider>();
-
-
-    //-------------------------------------------------------------------------
-    // CLEAR PREVIOUS ERROR
-    //-------------------------------------------------------------------------
-
-    authenticationProvider.clearError();
-
-
-    //-------------------------------------------------------------------------
-    // AUTHENTICATE
-    //-------------------------------------------------------------------------
-
-    final success =
-        await authenticationProvider.login(
-
-      loginEmail:
-          _loginEmailController.text.trim(),
-
-      password:
-          _passwordController.text,
-
-    );
-
-
-    if (!mounted) {
-      return;
-    }
-
-
-    //-------------------------------------------------------------------------
-    // LOGIN FAILED
-    //
-    // AuthenticationProvider already contains the error message.
-    //
-    //-------------------------------------------------------------------------
-
-    if (!success) {
-      return;
-    }
-
-
-    //-------------------------------------------------------------------------
-    // LOGIN SUCCESS
-    //
-    // AppEntryPoint now performs application bootstrap.
-    //
-    //-------------------------------------------------------------------------
-
-    await widget.onLoginSuccess();
+  if (!_formKey.currentState!.validate()) {
+    return;
   }
+
+  FocusScope.of(context).unfocus();
+
+  final authenticationProvider =
+      context.read<AuthenticationProvider>();
+
+  final loader = context.read<GlobalLoader>();
+
+  authenticationProvider.clearError();
+
+  final success = await loader.run(
+    () async {
+      return await authenticationProvider.login(
+        loginEmail: _loginEmailController.text.trim(),
+        password: _passwordController.text,
+      );
+    },
+    message: 'Signing in...',
+  );
+
+  if (!mounted || !success) {
+    return;
+  }
+
+  // Global loader has already been hidden.
+  // AppEntryPoint now displays SplashScreen during initialization.
+  await widget.onLoginSuccess();
+}
+
+  
 
 
   //-------------------------------------------------------------------------
@@ -650,42 +577,56 @@ const SizedBox(height: 12),
                         // LOGIN BUTTON
                         //=======================================================
 
-                        SizedBox(
+                        // SizedBox(
 
-                          height: 52,
+                        //   height: 52,
 
-                          child: FilledButton(
+                        //   child: FilledButton(
 
-                            onPressed:
-                                authentication.isLoading
-                                    ? null
-                                    : _login,
+                        //     onPressed:
+                        //         authentication.isLoading
+                        //             ? null
+                        //             : _login,
 
-                            child:
-                                authentication.isLoading
+                        //     child:
+                        //         authentication.isLoading
 
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
+                        //             ? const SizedBox(
+                        //                 width: 22,
+                        //                 height: 22,
 
-                                        child:
-                                            CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                        ),
-                                      )
+                        //                 child:
+                        //                     CircularProgressIndicator(
+                        //                   strokeWidth: 2.5,
+                        //                 ),
+                        //               )
 
-                                    : const Text(
-                                        'Login',
+                        //             : const Text(
+                        //                 'Login',
 
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight:
-                                              FontWeight.w700,
-                                        ),
-                                      ),
+                        //                 style: TextStyle(
+                        //                   fontSize: 16,
+                        //                   fontWeight:
+                        //                       FontWeight.w700,
+                        //                 ),
+                        //               ),
+                        //   ),
+                        // ),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: authentication.isLoading
+                              ? null
+                              : _login,
+                          child: const Text(
+                            'Login',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-
+                      ),
                         const SizedBox(height: 28),
 
 
