@@ -32,12 +32,58 @@ class ManageProfileScreen extends StatefulWidget {
 class _ManageProfileScreenState
     extends State<ManageProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+final Set<FocusNode> _invalidFocusNodes = {};
+  //===========================================================================
+// FIELD FOCUS NODES
+//===========================================================================
+
+  
+  final _nameFocusNode = FocusNode();
+
+  
+  final _qualificationFocusNode = FocusNode();
+  
+  final _specializationFocusNode = FocusNode();
+  
+  final _registrationNumberFocusNode = FocusNode();
+  
+  final _registrationAuthorityFocusNode = FocusNode();
+  
+  final _clinicNameFocusNode = FocusNode();
+  
+  final _clinicAddressFocusNode = FocusNode();
+  
+  final _cityFocusNode = FocusNode();
+  
+  final _districtFocusNode = FocusNode();
+  
+  final _stateFocusNode = FocusNode();
+  
+  final _countryFocusNode = FocusNode();
+  
+  final _pinCodeFocusNode = FocusNode();
+  
+
+  final _consultationTimingFocusNode = FocusNode();
+  
+
+  final _mobileFocusNode = FocusNode();
+  
+  final _alternateMobileFocusNode = FocusNode();
+  
+  final _websiteFocusNode = FocusNode();
+  
 
   final _nameController = TextEditingController();
+
   final _qualificationController = TextEditingController();
+
   final _specializationController = TextEditingController();
+
   final _registrationNumberController = TextEditingController();
+
   final _registrationAuthorityController = TextEditingController();
+
 
   final _clinicNameController = TextEditingController();
   final _clinicAddressController = TextEditingController();
@@ -124,6 +170,27 @@ class _ManageProfileScreenState
     _loginEmailController.dispose();
     _websiteController.dispose();
 
+    _nameFocusNode.dispose();
+_qualificationFocusNode.dispose();
+_specializationFocusNode.dispose();
+
+_registrationNumberFocusNode.dispose();
+_registrationAuthorityFocusNode.dispose();
+
+_clinicNameFocusNode.dispose();
+_clinicAddressFocusNode.dispose();
+_cityFocusNode.dispose();
+_districtFocusNode.dispose();
+_stateFocusNode.dispose();
+_countryFocusNode.dispose();
+_pinCodeFocusNode.dispose();
+
+_consultationTimingFocusNode.dispose();
+
+_mobileFocusNode.dispose();
+_alternateMobileFocusNode.dispose();
+_websiteFocusNode.dispose();
+
     super.dispose();
   }
 
@@ -174,19 +241,17 @@ Widget _field(
   TextInputType? keyboardType,
   List<Validation<String>> validations = const [],
   List<TextInputFormatter> inputFormatters = const [],
+  FocusNode? focusNode,
 }) {
   final fieldValidations = <Validation<String>>[
-    if (required)
-      const RequiredValidation<String>(),
-
-    if (maxLength != null)
-      MaxLengthValidation(maxLength),
-
+    if (required) const RequiredValidation<String>(),
+    if (maxLength != null) MaxLengthValidation(maxLength),
     ...validations,
   ];
 
   return TextFormField(
     controller: controller,
+    focusNode: focusNode,
     readOnly: readOnly,
     keyboardType: keyboardType,
     maxLines: maxLines,
@@ -194,10 +259,22 @@ Widget _field(
     inputFormatters: inputFormatters,
     validator: fieldValidations.isEmpty
         ? null
-        : Validator.apply<String>(
-            context,
-            fieldValidations,
-          ),
+        : (value) {
+            final error = Validator.apply<String>(
+              context,
+              fieldValidations,
+            )(value);
+
+            if (focusNode != null) {
+              if (error != null) {
+                _invalidFocusNodes.add(focusNode);
+              } else {
+                _invalidFocusNodes.remove(focusNode);
+              }
+            }
+
+            return error;
+          },
     decoration: InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
@@ -206,6 +283,65 @@ Widget _field(
     ),
   );
 }
+
+
+
+// Widget _field(
+//   String label,
+//   TextEditingController controller, {
+//   bool required = false,
+//   int? maxLength,
+//   int maxLines = 1,
+//   bool readOnly = false,
+//   TextInputType? keyboardType,
+//   List<Validation<String>> validations = const [],
+//   List<TextInputFormatter> inputFormatters = const [],
+//   FocusNode? focusNode,
+// }) {
+//   final fieldValidations = <Validation<String>>[
+//     if (required) const RequiredValidation<String>(),
+//     if (maxLength != null) MaxLengthValidation(maxLength),
+//     ...validations,
+//   ];
+
+//   final fieldValidator = fieldValidations.isEmpty
+//       ? null
+//       : Validator.apply<String>(
+//           context,
+//           fieldValidations,
+//         );
+
+//   return TextFormField(
+//     controller: controller,
+//     focusNode: focusNode,
+//     readOnly: readOnly,
+//     keyboardType: keyboardType,
+//     maxLines: maxLines,
+//     maxLength: maxLength,
+//     inputFormatters: inputFormatters,
+//     validator: fieldValidator == null
+//         ? null
+//         : (value) {
+//             final error = fieldValidator(value);
+
+//             if (focusNode != null) {
+//               if (error != null) {
+//                 _invalidFocusNodes.add(focusNode);
+//               } else {
+//                 _invalidFocusNodes.remove(focusNode);
+//               }
+//             }
+
+//             return error;
+//           },
+//     decoration: InputDecoration(
+//       labelText: label,
+//       border: const OutlineInputBorder(),
+//       isDense: true,
+//       counterText: '',
+//     ),
+//   );
+// }
 
 
   Widget _section(String title, List<Widget> fields) {
@@ -233,17 +369,61 @@ Widget _field(
     );
   }
 
+//===========================================================================
+// FOCUS FIRST INVALID FIELD
+//===========================================================================
+
+void _focusFirstInvalidField() {
+  final focusNodes = [
+    _nameFocusNode,
+    _qualificationFocusNode,
+    _specializationFocusNode,
+    _registrationNumberFocusNode,
+    _registrationAuthorityFocusNode,
+    _clinicNameFocusNode,
+    _clinicAddressFocusNode,
+    _cityFocusNode,
+    _districtFocusNode,
+    _stateFocusNode,
+    _countryFocusNode,
+    _pinCodeFocusNode,
+    _consultationTimingFocusNode,
+    _mobileFocusNode,
+    _alternateMobileFocusNode,
+    _websiteFocusNode,
+  ];
+
+  for (final focusNode in focusNodes) {
+    if (_invalidFocusNodes.contains(focusNode)) {
+      focusNode.requestFocus();
+      return;
+    }
+  }
+}
+
+
+
+//   //===============================================================
+//   // Save 
+//   //===============================================================
+
 
 
 Future<void> _saveProfile() async {
+  if (_loading) return;
 
   //===============================================================
   // FORM VALIDATION
   //===============================================================
 
-  if (_loading) return;
+  _invalidFocusNodes.clear();
 
-  if (!_formKey.currentState!.validate()) {
+  final formState = _formKey.currentState;
+
+  if (formState == null) return;
+
+  if (!formState.validate()) {
+    _focusFirstInvalidField();
     return;
   }
 
@@ -259,136 +439,130 @@ Future<void> _saveProfile() async {
     _loading = true;
   });
 
-  await loader.run(
-    () async {
+  try {
+    await loader.run(
+      () async {
+        try {
+          //=========================================================
+          // BUILD UPDATED DOCTOR
+          //=========================================================
 
-      try {
+          final original = _originalDoctor;
 
-        //=========================================================
-        // BUILD UPDATED DOCTOR
-        //=========================================================
+          if (original == null) {
+            throw StateError(
+              'Doctor profile is not loaded.',
+            );
+          }
 
-        final original = _originalDoctor;
-
-        if (original == null) {
-          throw StateError(
-            'Doctor profile is not loaded.',
+          final updatedDoctor = DoctorMaster(
+            id: original.id,
+            doctorCode: original.doctorCode,
+            medicalRegistrationNumber:
+                _registrationNumberController.text.trim(),
+            registrationAuthority:
+                _registrationAuthorityController.text.trim(),
+            doctorName: _nameController.text.trim(),
+            qualification:
+                _qualificationController.text.trim(),
+            specialization:
+                _specializationController.text.trim(),
+            clinicName: _clinicNameController.text.trim(),
+            clinicAddress: _clinicAddressController.text.trim(),
+            city: _cityController.text.trim(),
+            district: _districtController.text.trim(),
+            state: _stateController.text.trim(),
+            countryid: _countryId,
+            pinCode: _pinCodeController.text.trim(),
+            consultationTiming:
+                _consultationTimingController.text.trim(),
+            mobileNumber: _mobileController.text.trim(),
+            alternateMobileNumber:
+                _alternateMobileController.text.trim(),
+            loginEmail: original.loginEmail,
+            website: _websiteController.text.trim(),
+            isSubscribed: original.isSubscribed,
+            subscriptionExpiry: original.subscriptionExpiry,
           );
-        }
 
-        final updatedDoctor = DoctorMaster(
-          id: original.id,
-          doctorCode: original.doctorCode,
-          medicalRegistrationNumber:
-              _registrationNumberController.text.trim(),
-          registrationAuthority:
-              _registrationAuthorityController.text.trim(),
-          doctorName: _nameController.text.trim(),
-          qualification:
-              _qualificationController.text.trim(),
-          specialization:
-              _specializationController.text.trim(),
-          clinicName: _clinicNameController.text.trim(),
-          clinicAddress: _clinicAddressController.text.trim(),
-          city: _cityController.text.trim(),
-          district: _districtController.text.trim(),
-          state: _stateController.text.trim(),
-          countryid: _countryId,
-          pinCode: _pinCodeController.text.trim(),
-          consultationTiming:
-              _consultationTimingController.text.trim(),
-          mobileNumber: _mobileController.text.trim(),
-          alternateMobileNumber:
-              _alternateMobileController.text.trim(),
-          loginEmail: original.loginEmail,
-          website: _websiteController.text.trim(),
-          isSubscribed: original.isSubscribed,
-          subscriptionExpiry: original.subscriptionExpiry,
-        );
+          //=========================================================
+          // UPDATE DOCTOR PROFILE
+          //=========================================================
 
-        //=========================================================
-        // UPDATE DOCTOR PROFILE
-        //=========================================================
+          final result =
+              await widget.doctorRepository.updateDoctorProfile(
+            updatedDoctor,
+          );
 
-        final result =
-            await widget.doctorRepository.updateDoctorProfile(
-          updatedDoctor,
-        );
+          if (!mounted) return;
 
-        if (!mounted) return;
+          if (!result.success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  result.message.isNotEmpty
+                      ? result.message
+                      : 'Unable to update profile.',
+                ),
+              ),
+            );
 
-        if (!result.success) {
+            return;
+          }
+
+          //=========================================================
+          // FETCH COMPLETE REFRESHED PROFILE
+          //=========================================================
+
+          final DoctorProfile refreshedProfile =
+              await widget.doctorRepository.fetchDoctorProfile();
+
+          if (!mounted) return;
+
+          //=========================================================
+          // UPDATE APPLICATION CONTROLLER
+          //=========================================================
+
+          context
+              .read<ApplicationController>()
+              .updateDoctorProfile(refreshedProfile);
+
+          _originalDoctor = refreshedProfile.doctor;
+
+          //=========================================================
+          // SUCCESS MESSAGE
+          //=========================================================
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Profile updated successfully.',
+              ),
+            ),
+          );
+        } catch (e) {
+          if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                result.message.isNotEmpty
-                    ? result.message
-                    : 'Unable to update profile.',
+                'Failed to update profile: $e',
               ),
             ),
           );
-
-          return;
         }
-
-        //=========================================================
-        // FETCH COMPLETE REFRESHED PROFILE
-        //=========================================================
-
-        final DoctorProfile refreshedProfile =
-            await widget.doctorRepository.fetchDoctorProfile();
-
-        if (!mounted) return;
-
-        //=========================================================
-        // UPDATE APPLICATION CONTROLLER
-        //=========================================================
-
-        context
-            .read<ApplicationController>()
-            .updateDoctorProfile(refreshedProfile);
-
-        _originalDoctor = refreshedProfile.doctor;
-
-        //=========================================================
-        // SUCCESS MESSAGE
-        //=========================================================
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Profile updated successfully.',
-            ),
-          ),
-        );
-
-      } catch (e) {
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to update profile: $e',
-            ),
-          ),
-        );
-      }
-    },
-    message: 'Saving profile...',
-  );
-
-  //===============================================================
-  // RESET BUTTON STATE
-  //===============================================================
-
-  if (mounted) {
-    setState(() {
-      _loading = false;
-    });
+      },
+      message: 'Saving profile...',
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _loading = false;
+      });
+    }
   }
 }
+
   
 
   @override
@@ -421,95 +595,136 @@ Future<void> _saveProfile() async {
       ),
       body: !_initialized
           ? const Center(child: CircularProgressIndicator())
+          // : Form(
+          //     key: _formKey,
+          //     child: ListView(
+          //       padding: const EdgeInsets.all(16),
+          //       children: [
           : Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+           key: _formKey,
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                   _section('Professional Details', [
                     _field(
+                     
                       'Doctor Name',
                       _nameController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _nameFocusNode,
                       validations: const [
                         NameValidation(),
                       ],
                     ),
 
                     _field(
+                     
                       'Qualification',
                       _qualificationController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _qualificationFocusNode,
+                      
                     ),
 
                     _field(
+                     
                       'Specialization',
                       _specializationController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _specializationFocusNode,
                     ),
                   ]),
                   _section('Medical Registration', [
                     _field(
+                     
                       'Medical Registration Number',
                       _registrationNumberController,
                       required: true,
                       maxLength: 50,
+                      focusNode: _registrationNumberFocusNode,
                     ),
 
                     _field(
+                     
                       'Registration Council / Authority',
                       _registrationAuthorityController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _registrationAuthorityFocusNode,
                     ),
                   ]),
                   _section('Clinic Details', [
-                                        _field(
+                        _field(
+                     
                       'Clinic Name',
                       _clinicNameController,
                       required: true,
                       maxLength: 150,
+                      focusNode: _clinicNameFocusNode,
                     ),
 
                     _field(
+                     
                       'Clinic Address',
                       _clinicAddressController,
                       required: true,
                       maxLength: 300,
                       maxLines: 3,
+                      focusNode: _clinicAddressFocusNode,
                     ),
 
                     _field(
+                     
                       'City',
                       _cityController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _cityFocusNode,
                     ),
 
                     _field(
+                     
                       'District',
                       _districtController,
                       maxLength: 100,
+                      focusNode: _districtFocusNode,
                     ),
 
                     _field(
+                     
                       'State',
                       _stateController,
                       required: true,
                       maxLength: 100,
+                      focusNode: _stateFocusNode,
                     ),
                     DropdownButtonFormField<String>(
+                      
                       initialValue: countryExists ? _countryId : null,
+                      focusNode: _countryFocusNode,
                       isExpanded: true,
-                      validator: Validator.apply<String>(
-                        context,
-                        const [
-                          RequiredValidation<String>(),
-                        ],
-                      ),
+                      validator:  (value) {
+                            final error = Validator.apply<String>(
+                              context,
+                              const [
+                                RequiredValidation<String>(),
+                              ],
+                            )(value);
+
+                            if (error != null) {
+                              _invalidFocusNodes.add(_countryFocusNode);
+                            } else {
+                              _invalidFocusNodes.remove(_countryFocusNode);
+                            }
+
+                            return error;
+                          },
                       decoration: const InputDecoration(
                         labelText: 'Country',
                         border: OutlineInputBorder(),
@@ -529,10 +744,12 @@ Future<void> _saveProfile() async {
                       },
                     ),
                     _field(
+                      
                         'PIN Code',
                         _pinCodeController,
                         required: true,
                         maxLength: 6,
+                        focusNode: _pinCodeFocusNode,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -553,12 +770,14 @@ IntrinsicHeight(
     children: [
       Expanded(
         child: _field(
+          
           'Consultation Timing',
           _consultationTimingController,
           required: true,
           readOnly: true,
           maxLength: 300,
           maxLines: 2,
+          focusNode: _consultationTimingFocusNode,
         ),
       ),
 
@@ -606,10 +825,12 @@ IntrinsicHeight(
                   ]),
                   _section('Contact Details', [
                       _field(
+          
                         'Mobile Number',
                         _mobileController,
                         required: true,
                         maxLength: 10,
+                        focusNode: _mobileFocusNode,
                         keyboardType: TextInputType.phone,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -620,9 +841,11 @@ IntrinsicHeight(
                       ),
 
                       _field(
+          
                         'Alternate Mobile Number',
                         _alternateMobileController,
                         maxLength: 10,
+                        focusNode: _alternateMobileFocusNode,
                         keyboardType: TextInputType.phone,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -633,6 +856,7 @@ IntrinsicHeight(
                       ),
 
                       _field(
+          
                         'Login Email',
                         _loginEmailController,
                         readOnly: true,
@@ -640,9 +864,11 @@ IntrinsicHeight(
                       ),
 
                       _field(
+          
                         'Website',
                         _websiteController,
                         maxLength: 200,
+                        focusNode: _websiteFocusNode,
                         keyboardType: TextInputType.url,
                         validations: const [
                           WebsiteValidation(),
@@ -666,6 +892,8 @@ IntrinsicHeight(
                 ],
               ),
             ),
+    ),
+    ),
     );
   }
 }
