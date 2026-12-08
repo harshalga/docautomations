@@ -83,6 +83,36 @@ class _RegistrationScreenState
       GlobalKey<FormState>();
 
 
+
+  final Set<FocusNode> _invalidFocusNodes = {};
+
+  // Personal Information
+  final FocusNode _doctorNameFocusNode = FocusNode();
+  final FocusNode _qualificationFocusNode = FocusNode();
+  final FocusNode _specializationFocusNode = FocusNode();
+
+  // Medical Registration
+  final FocusNode _medicalRegistrationNumberFocusNode = FocusNode();
+  final FocusNode _registrationAuthorityFocusNode = FocusNode();
+  final FocusNode _countryFocusNode = FocusNode();
+
+  // Clinic Information
+  final FocusNode _clinicNameFocusNode = FocusNode();
+  final FocusNode _clinicAddressFocusNode = FocusNode();
+  final FocusNode _cityFocusNode = FocusNode();
+  final FocusNode _stateFocusNode = FocusNode();
+  final FocusNode _pincodeFocusNode = FocusNode();
+
+  // Contact Information
+  final FocusNode _contactFocusNode = FocusNode();
+  final FocusNode _websiteFocusNode = FocusNode();
+
+  // Login Information
+  final FocusNode _loginEmailFocusNode = FocusNode();
+  final FocusNode _passwordFocusNode = FocusNode();
+  final FocusNode _confirmPasswordFocusNode = FocusNode();
+
+
   //-------------------------------------------------------------------------
   // PERSONAL INFORMATION
   //-------------------------------------------------------------------------
@@ -220,6 +250,29 @@ class _RegistrationScreenState
     _passwordController.dispose();
     _confirmPasswordController.dispose();
 
+
+    _doctorNameFocusNode.dispose();
+    _qualificationFocusNode.dispose();
+    _specializationFocusNode.dispose();
+
+    _medicalRegistrationNumberFocusNode.dispose();
+    _registrationAuthorityFocusNode.dispose();
+    _countryFocusNode.dispose();
+
+    _clinicNameFocusNode.dispose();
+    _clinicAddressFocusNode.dispose();
+    _cityFocusNode.dispose();
+    _stateFocusNode.dispose();
+    _pincodeFocusNode.dispose();
+
+    _contactFocusNode.dispose();
+    _websiteFocusNode.dispose();
+
+    _loginEmailFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
+
+
     super.dispose();
   }
 
@@ -295,126 +348,128 @@ class _RegistrationScreenState
 
 
   //-------------------------------------------------------------------------
-  // REGISTRATION
+  // TRACK VALIDATION AND FOCUS
   //-------------------------------------------------------------------------
 
-  Future<void> _register() async {
+  FormFieldValidator<T> _trackedValidator<T>(
+  FocusNode focusNode,
+  FormFieldValidator<T> validator,
+) {
+  return (value) {
+    final error = validator(value);
 
-    if (!_formKey.currentState!.validate()) {
-      return;
+    if (error != null) {
+      _invalidFocusNodes.add(focusNode);
+    } else {
+      _invalidFocusNodes.remove(focusNode);
     }
 
+    return error;
+  };
+}
 
-    //-------------------------------------------------------------------------
-    // Country validation
-    //-------------------------------------------------------------------------
 
-    if (_selectedCountry == null) {
+  //-------------------------------------------------------------------------
+  // FOCUS FIRST INVALID FIELD
+  //-------------------------------------------------------------------------
 
-      setState(() {
-        _countryError =
-            "Please select your country.";
-      });
+  void _focusFirstInvalidField() {
+    if (_invalidFocusNodes.isEmpty) return;
 
+    final firstInvalidFocusNode =
+        _invalidFocusNodes.first;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      firstInvalidFocusNode.requestFocus();
+
+      final fieldContext = firstInvalidFocusNode.context;
+
+      if (fieldContext != null) {
+        Scrollable.ensureVisible(
+          fieldContext,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          alignment: 0.25,
+        );
+      }
+    });
+  }
+
+  //-------------------------------------------------------------------------
+  // REGISTRATION
+  //-------------------------------------------------------------------------
+Future<void> _register() async {
+    _invalidFocusNodes.clear();
+
+    final formState = _formKey.currentState;
+
+ 
+    if (formState == null) return;
+
+    if (!formState.validate()) {
+      _focusFirstInvalidField();
       return;
     }
-
 
     FocusScope.of(context).unfocus();
-
 
     final controller =
         context.read<DoctorRegistrationController>();
 
-
     controller.clearError();
-
 
     //-------------------------------------------------------------------------
     // BUILD REQUEST
     //-------------------------------------------------------------------------
 
-    final request =
-        DoctorRegistrationRequest(
-
-      //=======================================================================
+    final request = DoctorRegistrationRequest(
+//=======================================================================
       // Personal Information
       //=======================================================================
+      doctorName: _doctorNameController.text.trim(),
+      specialization: _specializationController.text.trim(),
+      qualification: _qualificationController.text.trim(),
 
-      doctorName:
-          _doctorNameController.text.trim(),
-
-      specialization:
-          _specializationController.text.trim(),
-
-      qualification:
-          _qualificationController.text.trim(),
-
-
-      //=======================================================================
+ //=======================================================================
       // Clinic Information
       //=======================================================================
+      clinicName: _clinicNameController.text.trim(),
+      clinicAddress: _clinicAddressController.text.trim(),
+      city: _cityController.text.trim(),
+      state: _stateController.text.trim(),
+      pincode: _pincodeController.text.trim(),
 
-      clinicName:
-          _clinicNameController.text.trim(),
-
-      clinicAddress:
-          _clinicAddressController.text.trim(),
-
-      city:
-          _cityController.text.trim(),
-
-      state:
-          _stateController.text.trim(),
-
-      pincode:
-          _pincodeController.text.trim(),
-
-
-      //=======================================================================
+ //=======================================================================
       // Contact Information
       //=======================================================================
-
-      contact:
-          _contactController.text.trim(),
-
+      contact: _contactController.text.trim(),
       alternateContact:
           _alternateContactController.text.trim(),
+      website: _websiteController.text.trim(),
 
-      website:
-          _websiteController.text.trim(),
-
-
-      //=======================================================================
+ //=======================================================================
       // Login Information
       //=======================================================================
+      loginEmail: _loginEmailController.text
+          .trim()
+          .toLowerCase(),
+      password: _passwordController.text,
 
-      loginEmail:
-          _loginEmailController.text
-              .trim()
-              .toLowerCase(),
-
-      password:
-          _passwordController.text,
-
-
-      //=======================================================================
+   //=======================================================================
       // Medical Registration
       //=======================================================================
-
       medicalRegistrationNumber:
           _medicalRegistrationNumberController.text
               .trim()
               .toUpperCase(),
-
       registrationAuthority:
-          _registrationAuthorityController.text
-              .trim(),
+          _registrationAuthorityController.text.trim(),
 
-      countryId:
-          _countryId(_selectedCountry!),
+      countryId: _countryId(_selectedCountry!),
 
-      //=======================================================================
+ //=======================================================================
       // Logo
       //=======================================================================
       //
@@ -422,36 +477,178 @@ class _RegistrationScreenState
       // is introduced.
       //
       //=======================================================================
-
-      logo:
-          null,
+      logo: null,
     );
-
 
     //-------------------------------------------------------------------------
     // SUBMIT
     //-------------------------------------------------------------------------
 
-    final success =
-        await controller.register(request);
+    final success = await controller.register(request);
 
+    if (!mounted) return;
 
-    if (!mounted) {
-      return;
-    }
+    if (!success) return;
 
-
-    if (!success) {
-      return;
-    }
-
-
-    //-------------------------------------------------------------------------
+//-------------------------------------------------------------------------
     // REGISTRATION COMPLETED
     //-------------------------------------------------------------------------
-
     widget.onRegistrationCompleted();
   }
+  // Future<void> _register() async {
+
+  //   if (!_formKey.currentState!.validate()) {
+  //     return;
+  //   }
+
+
+  //   //-------------------------------------------------------------------------
+  //   // Country validation
+  //   //-------------------------------------------------------------------------
+
+  //   if (_selectedCountry == null) {
+
+  //     setState(() {
+  //       _countryError =
+  //           "Please select your country.";
+  //     });
+
+  //     return;
+  //   }
+
+
+  //   FocusScope.of(context).unfocus();
+
+
+  //   final controller =
+  //       context.read<DoctorRegistrationController>();
+
+
+  //   controller.clearError();
+
+
+  //   //-------------------------------------------------------------------------
+  //   // BUILD REQUEST
+  //   //-------------------------------------------------------------------------
+
+  //   final request =
+  //       DoctorRegistrationRequest(
+
+  //     //=======================================================================
+  //     // Personal Information
+  //     //=======================================================================
+
+  //     doctorName:
+  //         _doctorNameController.text.trim(),
+
+  //     specialization:
+  //         _specializationController.text.trim(),
+
+  //     qualification:
+  //         _qualificationController.text.trim(),
+
+
+  //     //=======================================================================
+  //     // Clinic Information
+  //     //=======================================================================
+
+  //     clinicName:
+  //         _clinicNameController.text.trim(),
+
+  //     clinicAddress:
+  //         _clinicAddressController.text.trim(),
+
+  //     city:
+  //         _cityController.text.trim(),
+
+  //     state:
+  //         _stateController.text.trim(),
+
+  //     pincode:
+  //         _pincodeController.text.trim(),
+
+
+  //     //=======================================================================
+  //     // Contact Information
+  //     //=======================================================================
+
+  //     contact:
+  //         _contactController.text.trim(),
+
+  //     alternateContact:
+  //         _alternateContactController.text.trim(),
+
+  //     website:
+  //         _websiteController.text.trim(),
+
+
+  //     //=======================================================================
+  //     // Login Information
+  //     //=======================================================================
+
+  //     loginEmail:
+  //         _loginEmailController.text
+  //             .trim()
+  //             .toLowerCase(),
+
+  //     password:
+  //         _passwordController.text,
+
+
+  //     //=======================================================================
+  //     // Medical Registration
+  //     //=======================================================================
+
+  //     medicalRegistrationNumber:
+  //         _medicalRegistrationNumberController.text
+  //             .trim()
+  //             .toUpperCase(),
+
+  //     registrationAuthority:
+  //         _registrationAuthorityController.text
+  //             .trim(),
+
+  //     countryId:
+  //         _countryId(_selectedCountry!),
+
+  //     //=======================================================================
+  //     // Logo
+  //     //=======================================================================
+  //     //
+  //     // Logo selection/upload can be added once the new asset picker flow
+  //     // is introduced.
+  //     //
+  //     //=======================================================================
+
+  //     logo:
+  //         null,
+  //   );
+
+
+  //   //-------------------------------------------------------------------------
+  //   // SUBMIT
+  //   //-------------------------------------------------------------------------
+
+  //   final success =
+  //       await controller.register(request);
+
+
+  //   if (!mounted) {
+  //     return;
+  //   }
+
+
+  //   if (!success) {
+  //     return;
+  //   }
+
+
+  //   //-------------------------------------------------------------------------
+  //   // REGISTRATION COMPLETED
+  //   //-------------------------------------------------------------------------
+
+  //   widget.onRegistrationCompleted();
+  // }
 
 
   //-------------------------------------------------------------------------
@@ -609,6 +806,8 @@ class _RegistrationScreenState
 
                         _buildTextField(
 
+                          focusNode: _doctorNameFocusNode,
+
                           controller:
                               _doctorNameController,
 
@@ -624,8 +823,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_doctorNameFocusNode, _requiredValidator),
                         ),
 
 
@@ -635,7 +833,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                            focusNode: _qualificationFocusNode,
                           controller:
                               _qualificationController,
 
@@ -651,8 +849,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                         validator: _trackedValidator(_qualificationFocusNode, _requiredValidator),
                         ),
 
 
@@ -662,7 +859,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                          focusNode: _specializationFocusNode,
                           controller:
                               _specializationController,
 
@@ -678,8 +875,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_specializationFocusNode, _requiredValidator),
                         ),
 
 
@@ -703,7 +899,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                          focusNode: _medicalRegistrationNumberFocusNode,
                           controller:
                               _medicalRegistrationNumberController,
 
@@ -719,8 +915,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.characters,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_medicalRegistrationNumberFocusNode, _requiredValidator),
                         ),
 
 
@@ -730,7 +925,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                            focusNode: _registrationAuthorityFocusNode,
                           controller:
                               _registrationAuthorityController,
 
@@ -749,8 +944,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                         validator: _trackedValidator(_registrationAuthorityFocusNode, _requiredValidator),
                         ),
 
 
@@ -786,7 +980,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                            focusNode: _clinicNameFocusNode,
                           controller:
                               _clinicNameController,
 
@@ -802,8 +996,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                         validator: _trackedValidator(_clinicNameFocusNode, _requiredValidator),
                         ),
 
 
@@ -813,7 +1006,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                            focusNode: _clinicAddressFocusNode,
                           controller:
                               _clinicAddressController,
 
@@ -835,8 +1028,7 @@ class _RegistrationScreenState
                           maxLines:
                               4,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_clinicAddressFocusNode, _requiredValidator),
                         ),
 
 
@@ -846,6 +1038,8 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
+
+                          focusNode: _cityFocusNode,
 
                           controller:
                               _cityController,
@@ -862,8 +1056,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_cityFocusNode, _requiredValidator),
                         ),
 
 
@@ -873,7 +1066,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                          focusNode: _stateFocusNode,
                           controller:
                               _stateController,
 
@@ -889,8 +1082,7 @@ class _RegistrationScreenState
                           capitalization:
                               TextCapitalization.words,
 
-                          validator:
-                              _requiredValidator,
+                          validator: _trackedValidator(_stateFocusNode, _requiredValidator),
                         ),
 
 
@@ -900,7 +1092,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                            focusNode: _pincodeFocusNode,
                           controller:
                               _pincodeController,
 
@@ -916,8 +1108,7 @@ class _RegistrationScreenState
                           keyboardType:
                               TextInputType.number,
 
-                          validator:
-                              _pincodeValidator,
+                          validator: _trackedValidator(_pincodeFocusNode, _pincodeValidator ),
                         ),
 
 
@@ -941,7 +1132,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                          focusNode: _contactFocusNode,
                           controller:
                               _contactController,
 
@@ -957,8 +1148,7 @@ class _RegistrationScreenState
                           keyboardType:
                               TextInputType.phone,
 
-                          validator:
-                              _mobileValidator,
+                         validator: _trackedValidator(_contactFocusNode, _mobileValidator),
                         ),
 
 
@@ -992,7 +1182,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                              focusNode: _websiteFocusNode,
                           controller:
                               _websiteController,
 
@@ -1011,8 +1201,7 @@ class _RegistrationScreenState
                           keyboardType:
                               TextInputType.url,
 
-                          validator:
-                              _websiteValidator,
+                          validator: _trackedValidator(_websiteFocusNode, _websiteValidator),
                         ),
 
 
@@ -1036,7 +1225,7 @@ class _RegistrationScreenState
 
 
                         _buildTextField(
-
+                              focusNode: _loginEmailFocusNode,
                           controller:
                               _loginEmailController,
 
@@ -1055,8 +1244,7 @@ class _RegistrationScreenState
                           autocorrect:
                               false,
 
-                          validator:
-                              _emailValidator,
+                          validator: _trackedValidator(_loginEmailFocusNode, _emailValidator),
                         ),
 
 
@@ -1068,7 +1256,7 @@ class _RegistrationScreenState
                         _buildPasswordField(
                           controller:
                               _passwordController,
-
+                        focusNode: _passwordFocusNode,
                           label:
                               'Password',
 
@@ -1088,8 +1276,7 @@ class _RegistrationScreenState
                             });
                           },
 
-                          validator:
-                              _passwordValidator,
+                         validator: _trackedValidator(_passwordFocusNode, _passwordValidator),
                         ),
 
 
@@ -1101,7 +1288,7 @@ class _RegistrationScreenState
                         _buildPasswordField(
                           controller:
                               _confirmPasswordController,
-
+                      focusNode: _confirmPasswordFocusNode, 
                           label:
                               'Confirm Password',
 
@@ -1121,27 +1308,43 @@ class _RegistrationScreenState
                             });
                           },
 
-                          validator:
-                              (value) {
+                          validator: _trackedValidator(
+                            _confirmPasswordFocusNode,
+                            (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please confirm your password';
+                              }
 
-                            if (value == null ||
-                                value.isEmpty) {
+                              if (value != _passwordController.text) {
+                                return 'Passwords do not match';
+                              }
 
-                              return
-                                  'Please confirm your password';
-                            }
-
-
-                            if (value !=
-                                _passwordController.text) {
-
-                              return
-                                  'Passwords do not match';
-                            }
+                              return null;
+                            },
+                          ),
 
 
-                            return null;
-                          },
+                          // validator:
+                          //     (value) {
+
+                          //   if (value == null ||
+                          //       value.isEmpty) {
+
+                          //     return
+                          //         'Please confirm your password';
+                          //   }
+
+
+                          //   if (value !=
+                          //       _passwordController.text) {
+
+                          //     return
+                          //         'Passwords do not match';
+                          //   }
+
+
+                          //   return null;
+                          // },
                         ),
 
 
@@ -1357,7 +1560,7 @@ class _RegistrationScreenState
 
 
     return DropdownButtonFormField<Country>(
-
+      focusNode: _countryFocusNode,
       initialValue:
           _selectedCountry,
 
@@ -1410,16 +1613,25 @@ class _RegistrationScreenState
                   });
                 },
 
+validator: _trackedValidator(
+  _countryFocusNode,
+  (value) {
+    if (value == null) {
+      return 'Please select your country';
+    }
 
-      validator:
-          (value) {
+    return null;
+  },
+),
+      // validator:
+      //     (value) {
 
-        if (value == null) {
-          return 'Please select your country';
-        }
+      //   if (value == null) {
+      //     return 'Please select your country';
+      //   }
 
-        return null;
-      },
+      //   return null;
+      // },
     );
   }
 
@@ -1451,7 +1663,7 @@ class _RegistrationScreenState
     required String label,
     required IconData icon,
     required bool enabled,
-
+    FocusNode? focusNode,
     String? hint,
 
     TextCapitalization capitalization =
@@ -1469,7 +1681,7 @@ class _RegistrationScreenState
   }) {
 
     return TextFormField(
-
+        focusNode: focusNode,
       controller:
           controller,
 
@@ -1516,6 +1728,7 @@ class _RegistrationScreenState
 
   Widget _buildPasswordField({
     required TextEditingController controller,
+     required FocusNode focusNode,
     required String label,
     required bool obscure,
     required bool enabled,
@@ -1524,7 +1737,7 @@ class _RegistrationScreenState
   }) {
 
     return TextFormField(
-
+      focusNode: focusNode,
       controller:
           controller,
 
@@ -1836,26 +2049,19 @@ class _RegistrationScreenState
   }
 
 
-  String? _pincodeValidator(
-    String? value,
-  ) {
+  String? _pincodeValidator(String? value) {
+  final pincode = value?.trim() ?? '';
 
-    final pincode =
-        value?.trim() ?? '';
-
-
-    if (pincode.isEmpty) {
-      return 'Please enter your PIN code';
-    }
-
-
-    if (pincode.length < 4) {
-      return 'Please enter a valid PIN code';
-    }
-
-
-    return null;
+  if (pincode.isEmpty) {
+    return 'Please enter your PIN code';
   }
+
+  if (!RegExp(r'^[0-9]{6}$').hasMatch(pincode)) {
+    return 'Please enter a valid 6-digit PIN code';
+  }
+
+  return null;
+}
 
 
   String? _passwordValidator(
