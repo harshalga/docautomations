@@ -12,6 +12,7 @@ import 'package:docautomations/datamodels/response/doctor_profile.dart';
 
 import 'package:docautomations/validationhandling/validator.dart';
 import 'package:docautomations/validationhandling/validation.dart';
+import 'package:docautomations/services/global_loader.dart';
 
 
 
@@ -232,100 +233,163 @@ Widget _field(
     );
   }
 
-  Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) return;
 
-    
 
-    setState(() => _loading = true);
+Future<void> _saveProfile() async {
 
-    try {
+  //===============================================================
+  // FORM VALIDATION
+  //===============================================================
 
-       final original = _originalDoctor;
+  if (_loading) return;
 
-    if (original == null) {
-      throw StateError('Doctor profile is not loaded.');
-    }
-      final updatedDoctor = DoctorMaster(
-        id: original.id,
-        doctorCode: original.doctorCode,
-        medicalRegistrationNumber:
-            _registrationNumberController.text.trim(),
-        registrationAuthority:
-            _registrationAuthorityController.text.trim(),
-        doctorName: _nameController.text.trim(),
-        qualification: _qualificationController.text.trim(),
-        specialization: _specializationController.text.trim(),
-        clinicName: _clinicNameController.text.trim(),
-        clinicAddress: _clinicAddressController.text.trim(),
-        city: _cityController.text.trim(),
-        district: _districtController.text.trim(),
-        state: _stateController.text.trim(),
-        countryid: _countryId,
-        pinCode: _pinCodeController.text.trim(),
-        consultationTiming:
-    _consultationTimingController.text.trim(),
-        mobileNumber: _mobileController.text.trim(),
-        alternateMobileNumber:
-            _alternateMobileController.text.trim(),
-        loginEmail: original.loginEmail,
-        website: _websiteController.text.trim(),
-        isSubscribed: original.isSubscribed,
-        subscriptionExpiry: original.subscriptionExpiry,
-      );
+  if (!_formKey.currentState!.validate()) {
+    return;
+  }
 
-      final result =
-          await widget.doctorRepository.updateDoctorProfile(
-        updatedDoctor,
-      );
+  FocusScope.of(context).unfocus();
 
-      if (!mounted) return;
+  //===============================================================
+  // GLOBAL LOADER
+  //===============================================================
 
-      if (!result.success) {
+  final loader = context.read<GlobalLoader>();
+
+  setState(() {
+    _loading = true;
+  });
+
+  await loader.run(
+    () async {
+
+      try {
+
+        //=========================================================
+        // BUILD UPDATED DOCTOR
+        //=========================================================
+
+        final original = _originalDoctor;
+
+        if (original == null) {
+          throw StateError(
+            'Doctor profile is not loaded.',
+          );
+        }
+
+        final updatedDoctor = DoctorMaster(
+          id: original.id,
+          doctorCode: original.doctorCode,
+          medicalRegistrationNumber:
+              _registrationNumberController.text.trim(),
+          registrationAuthority:
+              _registrationAuthorityController.text.trim(),
+          doctorName: _nameController.text.trim(),
+          qualification:
+              _qualificationController.text.trim(),
+          specialization:
+              _specializationController.text.trim(),
+          clinicName: _clinicNameController.text.trim(),
+          clinicAddress: _clinicAddressController.text.trim(),
+          city: _cityController.text.trim(),
+          district: _districtController.text.trim(),
+          state: _stateController.text.trim(),
+          countryid: _countryId,
+          pinCode: _pinCodeController.text.trim(),
+          consultationTiming:
+              _consultationTimingController.text.trim(),
+          mobileNumber: _mobileController.text.trim(),
+          alternateMobileNumber:
+              _alternateMobileController.text.trim(),
+          loginEmail: original.loginEmail,
+          website: _websiteController.text.trim(),
+          isSubscribed: original.isSubscribed,
+          subscriptionExpiry: original.subscriptionExpiry,
+        );
+
+        //=========================================================
+        // UPDATE DOCTOR PROFILE
+        //=========================================================
+
+        final result =
+            await widget.doctorRepository.updateDoctorProfile(
+          updatedDoctor,
+        );
+
+        if (!mounted) return;
+
+        if (!result.success) {
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result.message.isNotEmpty
+                    ? result.message
+                    : 'Unable to update profile.',
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        //=========================================================
+        // FETCH COMPLETE REFRESHED PROFILE
+        //=========================================================
+
+        final DoctorProfile refreshedProfile =
+            await widget.doctorRepository.fetchDoctorProfile();
+
+        if (!mounted) return;
+
+        //=========================================================
+        // UPDATE APPLICATION CONTROLLER
+        //=========================================================
+
+        context
+            .read<ApplicationController>()
+            .updateDoctorProfile(refreshedProfile);
+
+        _originalDoctor = refreshedProfile.doctor;
+
+        //=========================================================
+        // SUCCESS MESSAGE
+        //=========================================================
+
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text(
-              result.message.isNotEmpty
-                  ? result.message
-                  : 'Unable to update profile.',
+              'Profile updated successfully.',
             ),
           ),
         );
-        return;
+
+      } catch (e) {
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to update profile: $e',
+            ),
+          ),
+        );
       }
+    },
+    message: 'Saving profile...',
+  );
 
-      // Fetch the complete server profile so layout, theme and
-      // asset metadata remain authoritative.
-      final DoctorProfile refreshedProfile =
-          await widget.doctorRepository.fetchDoctorProfile();
+  //===============================================================
+  // RESET BUTTON STATE
+  //===============================================================
 
-      if (!mounted) return;
-
-      context
-          .read<ApplicationController>()
-          .updateDoctorProfile(refreshedProfile);
-
-      _originalDoctor = refreshedProfile.doctor;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully.'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to update profile: $e'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
-    }
+  if (mounted) {
+    setState(() {
+      _loading = false;
+    });
   }
+}
+  
 
   @override
   Widget build(BuildContext context) {
@@ -586,21 +650,19 @@ IntrinsicHeight(
                       ),
                     ]),
                   const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _loading ? null : _saveProfile,
-                    icon: _loading
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      _loading ? 'Saving...' : 'Save Profile',
-                    ),
-                  ),
+
+                      FilledButton.icon(
+                        onPressed: _loading ? null : _saveProfile,
+
+                        icon: const Icon(
+                          Icons.save_outlined,
+                        ),
+
+                        label: const Text(
+                          'Save Profile',
+                        ),
+                      ),
+                  
                 ],
               ),
             ),
