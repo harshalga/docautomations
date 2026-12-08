@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/services.dart';
 
 import 'package:docautomations/controllers/doctor_registration_controller.dart';
 import 'package:docautomations/datamodels/master/country.dart';
 import 'package:docautomations/datamodels/request/doctor_registration_request.dart';
 import 'package:docautomations/repositories/reference_data_repository.dart';
+import 'package:docautomations/services/global_loader.dart';
 
 
 //=============================================================================
@@ -480,176 +482,30 @@ Future<void> _register() async {
       logo: null,
     );
 
-    //-------------------------------------------------------------------------
-    // SUBMIT
-    //-------------------------------------------------------------------------
+   //-------------------------------------------------------------------------
+// SUBMIT
+//-------------------------------------------------------------------------
 
-    final success = await controller.register(request);
+final loader = context.read<GlobalLoader>();
 
-    if (!mounted) return;
+final success = await loader.run<bool>(
+  () async {
+    return await controller.register(request);
+  },
+  message: 'Creating Doctor Account...',
+);
 
-    if (!success) return;
+if (!mounted) return;
+
+if (!success) return;
 
 //-------------------------------------------------------------------------
-    // REGISTRATION COMPLETED
-    //-------------------------------------------------------------------------
-    widget.onRegistrationCompleted();
+// REGISTRATION COMPLETED
+//-------------------------------------------------------------------------
+
+widget.onRegistrationCompleted();
   }
-  // Future<void> _register() async {
-
-  //   if (!_formKey.currentState!.validate()) {
-  //     return;
-  //   }
-
-
-  //   //-------------------------------------------------------------------------
-  //   // Country validation
-  //   //-------------------------------------------------------------------------
-
-  //   if (_selectedCountry == null) {
-
-  //     setState(() {
-  //       _countryError =
-  //           "Please select your country.";
-  //     });
-
-  //     return;
-  //   }
-
-
-  //   FocusScope.of(context).unfocus();
-
-
-  //   final controller =
-  //       context.read<DoctorRegistrationController>();
-
-
-  //   controller.clearError();
-
-
-  //   //-------------------------------------------------------------------------
-  //   // BUILD REQUEST
-  //   //-------------------------------------------------------------------------
-
-  //   final request =
-  //       DoctorRegistrationRequest(
-
-  //     //=======================================================================
-  //     // Personal Information
-  //     //=======================================================================
-
-  //     doctorName:
-  //         _doctorNameController.text.trim(),
-
-  //     specialization:
-  //         _specializationController.text.trim(),
-
-  //     qualification:
-  //         _qualificationController.text.trim(),
-
-
-  //     //=======================================================================
-  //     // Clinic Information
-  //     //=======================================================================
-
-  //     clinicName:
-  //         _clinicNameController.text.trim(),
-
-  //     clinicAddress:
-  //         _clinicAddressController.text.trim(),
-
-  //     city:
-  //         _cityController.text.trim(),
-
-  //     state:
-  //         _stateController.text.trim(),
-
-  //     pincode:
-  //         _pincodeController.text.trim(),
-
-
-  //     //=======================================================================
-  //     // Contact Information
-  //     //=======================================================================
-
-  //     contact:
-  //         _contactController.text.trim(),
-
-  //     alternateContact:
-  //         _alternateContactController.text.trim(),
-
-  //     website:
-  //         _websiteController.text.trim(),
-
-
-  //     //=======================================================================
-  //     // Login Information
-  //     //=======================================================================
-
-  //     loginEmail:
-  //         _loginEmailController.text
-  //             .trim()
-  //             .toLowerCase(),
-
-  //     password:
-  //         _passwordController.text,
-
-
-  //     //=======================================================================
-  //     // Medical Registration
-  //     //=======================================================================
-
-  //     medicalRegistrationNumber:
-  //         _medicalRegistrationNumberController.text
-  //             .trim()
-  //             .toUpperCase(),
-
-  //     registrationAuthority:
-  //         _registrationAuthorityController.text
-  //             .trim(),
-
-  //     countryId:
-  //         _countryId(_selectedCountry!),
-
-  //     //=======================================================================
-  //     // Logo
-  //     //=======================================================================
-  //     //
-  //     // Logo selection/upload can be added once the new asset picker flow
-  //     // is introduced.
-  //     //
-  //     //=======================================================================
-
-  //     logo:
-  //         null,
-  //   );
-
-
-  //   //-------------------------------------------------------------------------
-  //   // SUBMIT
-  //   //-------------------------------------------------------------------------
-
-  //   final success =
-  //       await controller.register(request);
-
-
-  //   if (!mounted) {
-  //     return;
-  //   }
-
-
-  //   if (!success) {
-  //     return;
-  //   }
-
-
-  //   //-------------------------------------------------------------------------
-  //   // REGISTRATION COMPLETED
-  //   //-------------------------------------------------------------------------
-
-  //   widget.onRegistrationCompleted();
-  // }
-
+  
 
   //-------------------------------------------------------------------------
   // COUNTRY ID
@@ -673,12 +529,13 @@ Future<void> _register() async {
 
   @override
   Widget build(BuildContext context) {
-
+    
     final theme =
         Theme.of(context);
 
 
-    return Scaffold(
+    return 
+    Scaffold(
 
       appBar: AppBar(
 
@@ -1108,6 +965,10 @@ Future<void> _register() async {
                           keyboardType:
                               TextInputType.number,
 
+                              inputFormatters: [
+  FilteringTextInputFormatter.digitsOnly,
+],
+
                           validator: _trackedValidator(_pincodeFocusNode, _pincodeValidator ),
                         ),
 
@@ -1358,45 +1219,21 @@ Future<void> _register() async {
                         //=====================================================
 
                         SizedBox(
+                          height: 54,
+                          child: FilledButton.icon(
+                            onPressed: controller.isLoading
+                                ? null
+                                : _register,
 
-                          height:
-                              54,
+                            icon: const Icon(
+                              Icons.person_add_alt_1_rounded,
+                            ),
 
-                          child:
-                              FilledButton.icon(
-
-                            onPressed:
-                                controller.isLoading
-                                    ? null
-                                    : _register,
-
-                            icon:
-                                controller.isLoading
-
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child:
-                                            CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                        ),
-                                      )
-
-                                    : const Icon(
-                                        Icons.person_add_alt_1_rounded,
-                                      ),
-
-                            label:
-                                Text(
-                              controller.isLoading
-                                  ? 'Creating Account...'
-                                  : 'Create Doctor Account',
-
-                              style:
-                                  const TextStyle(
+                            label: const Text(
+                              'Create Doctor Account',
+                              style: TextStyle(
                                 fontSize: 16,
-                                fontWeight:
-                                    FontWeight.w700,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -1440,6 +1277,8 @@ Future<void> _register() async {
         ),
       ),
     );
+      
+    
   }
 
 
@@ -1663,6 +1502,7 @@ validator: _trackedValidator(
     required String label,
     required IconData icon,
     required bool enabled,
+    List<TextInputFormatter>? inputFormatters,
     FocusNode? focusNode,
     String? hint,
 
@@ -1702,6 +1542,8 @@ validator: _trackedValidator(
 
       maxLines:
           maxLines,
+      inputFormatters: 
+      inputFormatters,
 
       decoration:
           InputDecoration(
