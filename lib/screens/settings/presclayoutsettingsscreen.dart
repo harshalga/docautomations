@@ -19,6 +19,8 @@ import 'package:docautomations/controllers/application_controller.dart';
 import 'package:docautomations/validationhandling/validation.dart';
 import 'package:docautomations/validationhandling/validator.dart';
 
+import 'package:docautomations/services/global_loader.dart';
+
 class PrescLayoutSettingsScreen extends StatefulWidget {
   const PrescLayoutSettingsScreen({super.key});
 
@@ -276,73 +278,148 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
   // Save Layout
   //===========================================================================
 
-  Future<void> _saveLayout() async {
-    if (_layout == null || _saving) return;
+Future<void> _saveLayout() async {
 
-    // Validate all layout dimension fields.
+  //===============================================================
+  // PREVENT DUPLICATE SAVE
+  //===============================================================
+
+  if (_layout == null || _saving) return;
+
+  //===============================================================
+  // FORM VALIDATION
+  //===============================================================
+
   if (!_formKey.currentState!.validate()) {
     return;
   }
 
-    if (_selectedThemeId != null &&
-        !_themes.any((theme) => theme.id == _selectedThemeId)) {
-      _showMessage("Please select an available theme.");
-      return;
-    }
+  //===============================================================
+  // THEME VALIDATION
+  //===============================================================
 
-    setState(() {
-      _saving = true;
-    });
+  if (_selectedThemeId != null &&
+      !_themes.any(
+        (theme) => theme.id == _selectedThemeId,
+      )) {
 
-    try {
-      final request = <String, dynamic>{
-        "_id": _layout!.id,
-        "doctorId": _layout!.doctorId,
-        "headerHeightCm": _headerHeightCm,
-        "footerHeightCm": _footerHeightCm,
-        "leftMarginCm": _leftMarginCm,
-        "rightMarginCm": _rightMarginCm,
-        "topMarginCm": _topMarginCm,
-        "bottomMarginCm": _bottomMarginCm,
-        "pageSize": _pageSize,
-        "printLetterHead": _printLetterHead,
-        "printSignature": _printSignature,
-        "showPrescriptionQRCode": _showPrescriptionQRCode,
-        "showWatermark": _showWatermark,
-        "showPageNumber": _showPageNumber,
-        "selectedThemeId": _selectedThemeId,
-      };
+    _showMessage("Please select an available theme.");
 
-      final result = await _layoutRepository.updateDoctorLayout(request);
-
-      if (!result.success) {
-        throw Exception(result.message);
-      }
-
-      final updatedLayout = result.data as PrescriptionLayout;
-
-      // Publish the updated layout application-wide.
-    
-      if (!mounted) return;
-        context
-          .read<ApplicationController>()
-        .updatePrescriptionLayout(updatedLayout);
-      setState(() {
-        _layout = updatedLayout;
-        _applyLayout(updatedLayout);
-      });
-
-      _showMessage(result.message);
-    } catch (error) {
-      _showMessage("Unable to save layout: $error");
-    } finally {
-      if (mounted) {
-        setState(() {
-          _saving = false;
-        });
-      }
-    }
+    return;
   }
+
+  FocusScope.of(context).unfocus();
+
+  //===============================================================
+  // GLOBAL LOADER
+  //===============================================================
+
+  final loader = context.read<GlobalLoader>();
+
+  setState(() {
+    _saving = true;
+  });
+
+  await loader.run(
+    () async {
+
+      try {
+
+        //=========================================================
+        // BUILD LAYOUT REQUEST
+        //=========================================================
+
+        final request = <String, dynamic>{
+          "_id": _layout!.id,
+          "doctorId": _layout!.doctorId,
+          "headerHeightCm": _headerHeightCm,
+          "footerHeightCm": _footerHeightCm,
+          "leftMarginCm": _leftMarginCm,
+          "rightMarginCm": _rightMarginCm,
+          "topMarginCm": _topMarginCm,
+          "bottomMarginCm": _bottomMarginCm,
+          "pageSize": _pageSize,
+          "printLetterHead": _printLetterHead,
+          "printSignature": _printSignature,
+          "showPrescriptionQRCode": _showPrescriptionQRCode,
+          "showWatermark": _showWatermark,
+          "showPageNumber": _showPageNumber,
+          "selectedThemeId": _selectedThemeId,
+        };
+
+        //=========================================================
+        // UPDATE DOCTOR LAYOUT
+        //=========================================================
+
+        final result =
+            await _layoutRepository.updateDoctorLayout(request);
+
+        if (!result.success) {
+          throw Exception(result.message);
+        }
+
+        //=========================================================
+        // EXTRACT UPDATED LAYOUT
+        //=========================================================
+
+        final updatedLayout =
+            result.data as PrescriptionLayout;
+
+        if (!mounted) return;
+
+        //=========================================================
+        // UPDATE APPLICATION CONTROLLER
+        //=========================================================
+
+        context
+            .read<ApplicationController>()
+            .updatePrescriptionLayout(updatedLayout);
+
+        //=========================================================
+        // UPDATE LOCAL LAYOUT
+        //=========================================================
+
+        setState(() {
+          _layout = updatedLayout;
+          _applyLayout(updatedLayout);
+        });
+
+        //=========================================================
+        // SUCCESS MESSAGE
+        //=========================================================
+
+        _showMessage(result.message);
+
+      } catch (error, stackTrace) {
+
+        debugPrint(
+          'Prescription layout save failed: $error',
+        );
+
+        debugPrintStack(stackTrace: stackTrace);
+
+        if (mounted) {
+          _showMessage(
+            "Unable to save layout: $error",
+          );
+        }
+      }
+    },
+    message: 'Saving prescription layout...',
+  );
+
+  //===============================================================
+  // RESET SAVE STATE
+  //===============================================================
+
+  if (mounted) {
+    setState(() {
+      _saving = false;
+    });
+  }
+}
+
+  
 
   //===========================================================================
   // Reset Layout
@@ -461,21 +538,20 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _saving ? null : _saveLayout,
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save),
-                        label: const Text("Save"),
+
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _saving ? null : _saveLayout,
+
+                          icon: const Icon(
+                            Icons.save,
+                          ),
+
+                          label: const Text("Save"),
+                        ),
                       ),
-                    ),
+
+                    
                   ],
                 ),
               ),
