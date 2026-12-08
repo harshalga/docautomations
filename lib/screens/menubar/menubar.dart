@@ -37,6 +37,8 @@ class _MenubarState extends State<Menubar> {
 
   int _selectedIndex = 0;
 
+  int _layoutResetVersion = 0;
+
   // String _doctorName = 'Dr. Prescriptor';
   // String _doctorInitials = 'DP';
 
@@ -129,13 +131,16 @@ UpdatePatientAbhaScreen(),
   //===========================================================================
 
   
-
 void changeScreen(int index) {
+
   if (index < 0 || index >= _screens.length) return;
 
   setState(() {
 
+    //=============================================================
     // Recreate Find Patient screen whenever it is opened.
+    //=============================================================
+
     if (index == 1) {
       _screens[1] = KeyedSubtree(
         key: UniqueKey(),
@@ -143,16 +148,65 @@ void changeScreen(int index) {
       );
     }
 
+    //=============================================================
     // Recreate Update ABHA ID screen whenever it is opened.
+    //=============================================================
+
     if (index == 2) {
       _screens[2] = UpdatePatientAbhaScreen(
         key: UniqueKey(),
       );
     }
+    if (index == 3 && _selectedIndex != 3) {
+      _screens[3] = ManageProfileScreen(
+        key: UniqueKey(),
+        doctorRepository: context.read<DoctorRepository>(),
+      );
+    }
+    //=============================================================
+    // Recreate Prescription Layout screen whenever it is opened.
+    //=============================================================
+
+    
+
+    if (index == 5 && _selectedIndex != 5) {
+  _screens[5] = PrescLayoutSettingsScreen(
+    resetVersion: ++_layoutResetVersion,
+  );
+}
+
+    //=============================================================
+    // UPDATE SELECTED SCREEN
+    //=============================================================
 
     _selectedIndex = index;
   });
 }
+
+
+// void changeScreen(int index) {
+//   if (index < 0 || index >= _screens.length) return;
+
+//   setState(() {
+
+//     // Recreate Find Patient screen whenever it is opened.
+//     if (index == 1) {
+//       _screens[1] = KeyedSubtree(
+//         key: UniqueKey(),
+//         child: widget.body,
+//       );
+//     }
+
+//     // Recreate Update ABHA ID screen whenever it is opened.
+//     if (index == 2) {
+//       _screens[2] = UpdatePatientAbhaScreen(
+//         key: UniqueKey(),
+//       );
+//     }
+
+//     _selectedIndex = index;
+//   });
+// }
 
 
 

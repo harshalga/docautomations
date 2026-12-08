@@ -21,8 +21,21 @@ import 'package:docautomations/validationhandling/validator.dart';
 
 import 'package:docautomations/services/global_loader.dart';
 
+// class PrescLayoutSettingsScreen extends StatefulWidget {
+//   const PrescLayoutSettingsScreen({super.key});
+
+//   @override
+//   State<PrescLayoutSettingsScreen> createState() =>
+//       _PrescLayoutSettingsScreenState();
+// }
+
 class PrescLayoutSettingsScreen extends StatefulWidget {
-  const PrescLayoutSettingsScreen({super.key});
+  final int resetVersion;
+
+  const PrescLayoutSettingsScreen({
+    super.key,
+    this.resetVersion = 0,
+  });
 
   @override
   State<PrescLayoutSettingsScreen> createState() =>
@@ -174,6 +187,23 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
       }
     }
   }
+
+
+  @override
+void didUpdateWidget(
+  covariant PrescLayoutSettingsScreen oldWidget,
+) {
+  super.didUpdateWidget(oldWidget);
+
+  if (widget.resetVersion != oldWidget.resetVersion &&
+      _layout != null) {
+    setState(() {
+      _applyLayout(_layout!);
+      _errorMessage = null;
+      _formKey.currentState?.reset();
+    });
+  }
+}
 
   //===========================================================================
   // Apply Layout
