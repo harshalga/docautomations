@@ -86,6 +86,38 @@ class _PrescLayoutSettingsScreenState extends State<PrescLayoutSettingsScreen> {
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  
+
+//===========================================================================
+// DIMENSION FIELD FOCUS AND VALIDATION KEYS
+//===========================================================================
+
+final FocusNode _headerHeightFocusNode = FocusNode();
+final FocusNode _footerHeightFocusNode = FocusNode();
+
+final FocusNode _leftMarginFocusNode = FocusNode();
+final FocusNode _rightMarginFocusNode = FocusNode();
+final FocusNode _topMarginFocusNode = FocusNode();
+final FocusNode _bottomMarginFocusNode = FocusNode();
+
+final GlobalKey<FormFieldState<String>> _headerHeightFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
+final GlobalKey<FormFieldState<String>> _footerHeightFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
+final GlobalKey<FormFieldState<String>> _leftMarginFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
+final GlobalKey<FormFieldState<String>> _rightMarginFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
+final GlobalKey<FormFieldState<String>> _topMarginFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
+final GlobalKey<FormFieldState<String>> _bottomMarginFieldKey =
+    GlobalKey<FormFieldState<String>>();
+
   //===========================================================================
   // Initialization
   //===========================================================================
@@ -316,13 +348,40 @@ Future<void> _saveLayout() async {
 
   if (_layout == null || _saving) return;
 
-  //===============================================================
-  // FORM VALIDATION
-  //===============================================================
 
-  if (!_formKey.currentState!.validate()) {
-    return;
+
+ //===============================================================
+// FORM VALIDATION AND FIRST INVALID FIELD FOCUS
+//===============================================================
+
+if (!_formKey.currentState!.validate()) {
+
+  if (_headerHeightFieldKey.currentState?.hasError ?? false) {
+    _headerHeightFocusNode.requestFocus();
   }
+
+  else if (_footerHeightFieldKey.currentState?.hasError ?? false) {
+    _footerHeightFocusNode.requestFocus();
+  }
+
+  else if (_leftMarginFieldKey.currentState?.hasError ?? false) {
+    _leftMarginFocusNode.requestFocus();
+  }
+
+  else if (_rightMarginFieldKey.currentState?.hasError ?? false) {
+    _rightMarginFocusNode.requestFocus();
+  }
+
+  else if (_topMarginFieldKey.currentState?.hasError ?? false) {
+    _topMarginFocusNode.requestFocus();
+  }
+
+  else if (_bottomMarginFieldKey.currentState?.hasError ?? false) {
+    _bottomMarginFocusNode.requestFocus();
+  }
+
+  return;
+}
 
   //===============================================================
   // THEME VALIDATION
@@ -513,6 +572,20 @@ Future<void> _saveLayout() async {
       }
     }
   }
+
+
+  @override
+void dispose() {
+  _headerHeightFocusNode.dispose();
+  _footerHeightFocusNode.dispose();
+
+  _leftMarginFocusNode.dispose();
+  _rightMarginFocusNode.dispose();
+  _topMarginFocusNode.dispose();
+  _bottomMarginFocusNode.dispose();
+
+  super.dispose();
+}
 
   //===========================================================================
   // Message
@@ -882,35 +955,59 @@ Future<void> _saveLayout() async {
       subtitle: "All measurements are in centimetres (cm).",
       child: Column(
         children: [
-          _buildNumberField(
+                    _buildNumberField(
             label: "Header Height",
             value: _headerHeightCm,
+            maxValue: 8,
+            focusNode: _headerHeightFocusNode,
+            fieldKey: _headerHeightFieldKey,
             onChanged: (value) => _headerHeightCm = value,
           ),
+
           _buildNumberField(
             label: "Footer Height",
             value: _footerHeightCm,
+            maxValue: 5,
+            focusNode: _footerHeightFocusNode,
+            fieldKey: _footerHeightFieldKey,
             onChanged: (value) => _footerHeightCm = value,
           ),
+
           const Divider(),
+
           _buildNumberField(
             label: "Left Margin",
             value: _leftMarginCm,
+            maxValue: 5,
+            focusNode: _leftMarginFocusNode,
+            fieldKey: _leftMarginFieldKey,
             onChanged: (value) => _leftMarginCm = value,
           ),
+
           _buildNumberField(
             label: "Right Margin",
             value: _rightMarginCm,
+            maxValue: 5,
+            focusNode: _rightMarginFocusNode,
+            fieldKey: _rightMarginFieldKey,
             onChanged: (value) => _rightMarginCm = value,
           ),
+
           _buildNumberField(
             label: "Top Margin",
             value: _topMarginCm,
+            maxValue: 5,
+            focusNode: _topMarginFocusNode,
+            fieldKey: _topMarginFieldKey,
             onChanged: (value) => _topMarginCm = value,
           ),
+
           _buildNumberField(
             label: "Bottom Margin",
             value: _bottomMarginCm,
+            maxValue: 5,
+            focusNode: _bottomMarginFocusNode,
+            fieldKey: _bottomMarginFieldKey,
             onChanged: (value) => _bottomMarginCm = value,
           ),
         ],
@@ -921,32 +1018,45 @@ Future<void> _saveLayout() async {
   Widget _buildNumberField({
   required String label,
   required double value,
+  required double maxValue,
   required ValueChanged<double> onChanged,
+  required FocusNode focusNode,
+  required GlobalKey<FormFieldState<String>> fieldKey,
 }) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 7),
     child: TextFormField(
-      key: ValueKey("$label-$value"),
+      key: fieldKey,
+      focusNode: focusNode,
       initialValue: value.toString(),
+
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
       ),
+
       decoration: InputDecoration(
         labelText: label,
         suffixText: "cm",
         border: const OutlineInputBorder(),
       ),
+
       validator: Validator.apply<String>(
         context,
-        const [
+        [
           RequiredValidation<String>(),
           DoubleValidation(),
+          NumericRangeValidation(
+            min: 0,
+            max: maxValue,
+            fieldName: label,
+          ),
         ],
       ),
+
       onChanged: (text) {
         final parsed = double.tryParse(text);
 
-        if (parsed != null && parsed >= 0) {
+        if (parsed != null && parsed.isFinite && parsed >= 0) {
           onChanged(parsed);
         }
       },
@@ -978,11 +1088,11 @@ Future<void> _saveLayout() async {
             value: _showPrescriptionQRCode,
             onChanged: (value) => _showPrescriptionQRCode = value,
           ),
-          _buildSwitch(
-            title: "Show Watermark",
-            value: _showWatermark,
-            onChanged: (value) => _showWatermark = value,
-          ),
+          // _buildSwitch(
+          //   title: "Show Watermark",
+          //   value: _showWatermark,
+          //   onChanged: (value) => _showWatermark = value,
+          // ),
           _buildSwitch(
             title: "Show Page Number",
             value: _showPageNumber,
