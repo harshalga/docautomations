@@ -503,7 +503,61 @@ if (!success) return;
 // REGISTRATION COMPLETED
 //-------------------------------------------------------------------------
 
-widget.onRegistrationCompleted();
+//widget.onRegistrationCompleted();
+//-------------------------------------------------------------------------
+// REGISTRATION SUCCESS CONFIRMATION
+//-------------------------------------------------------------------------
+
+await showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (dialogContext) {
+    final theme = Theme.of(dialogContext);
+
+    return AlertDialog(
+      icon: Icon(
+        Icons.check_circle_outline_rounded,
+        size: 56,
+        color: theme.colorScheme.primary,
+      ),
+
+      title: const Text(
+        'Registration Successful!',
+        textAlign: TextAlign.center,
+      ),
+
+      content: const Text(
+        'Your Doctor account has been successfully created.\n\n'
+        'Please log in using your registered email address '
+        'and password to access Prescriptor.',
+        textAlign: TextAlign.center,
+      ),
+
+      actionsAlignment: MainAxisAlignment.center,
+
+      actions: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () {
+              // Close the confirmation dialog.
+              Navigator.of(dialogContext).pop();
+
+              // Notify AppEntryPoint to display LoginScreen.
+              widget.onRegistrationCompleted();
+            },
+            child: const Text(
+              'Proceed to Login',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  },
+);
   }
   
 
