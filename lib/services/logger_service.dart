@@ -58,29 +58,61 @@ class LoggerService {
   // Error
   //-------------------------------------------------------------------------
 
-  static Future<void> error(
-    String message, {
-    dynamic error,
-    StackTrace? stack,
-  }) async {
-    _logger.e(message);
+  // static Future<void> error(
+  //   String message, {
+  //   dynamic error,
+  //   StackTrace? stack,
+  // }) async {
+  //   _logger.e(message);
 
-    // Store only the controlled message.
-    // Do not persist raw exceptions or stack traces.
-    await LogStorage.write(
-      'ERROR: $message',
+  //   // Store only the controlled message.
+  //   // Do not persist raw exceptions or stack traces.
+  //   await LogStorage.write(
+  //     'ERROR: $message',
+  //   );
+
+  //   // Retain detailed diagnostics in the local debug console.
+  //   if (kDebugMode) {
+  //     developer.log(
+  //       message,
+  //       name: 'app.logger',
+  //       error: error,
+  //       stackTrace: stack,
+  //     );
+  //   }
+  // }
+
+
+static Future<void> error(
+  String message, {
+  dynamic error,
+  StackTrace? stack,
+  String? details,
+}) async {
+  _logger.e(
+    message,
+     error,
+     stack,
+  );
+
+  final logMessage = details == null || details.trim().isEmpty
+      ? 'ERROR: $message'
+      : 'ERROR: $message\nDETAILS: $details';
+
+  await LogStorage.write(logMessage);
+
+  // Retain the full exception and stack trace only
+  // in the local debug console.
+  if (kDebugMode) {
+    developer.log(
+      message,
+      name: 'app.logger',
+      error: error,
+      stackTrace: stack,
     );
-
-    // Retain detailed diagnostics in the local debug console.
-    if (kDebugMode) {
-      developer.log(
-        message,
-        name: 'app.logger',
-        error: error,
-        stackTrace: stack,
-      );
-    }
   }
+}
+
 
   //-------------------------------------------------------------------------
   // Flutter Errors

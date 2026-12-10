@@ -327,13 +327,13 @@ class DioClient {
 
             }
 
-           catch (_) {
-    await LoggerService.error(
-        "Token refresh failed.",
-    );
+                      catch (_) {
+                await LoggerService.error(
+                    "Token refresh failed.",
+                );
 
-    await AuthService.logout();
-}
+                await AuthService.logout();
+            }             
 
           }
 
@@ -341,10 +341,39 @@ class DioClient {
           //---------------------------------------------------------------
           // Log API Error
           //---------------------------------------------------------------
-await LoggerService.error(
-  "API Error: ${error.type.name}, "
-  "Status: ${statusCode ?? 'No response'}",
-);
+            // await LoggerService.error(
+            //   "API Error: ${error.type.name}, "
+            //   "Status: ${statusCode ?? 'No response'}",
+            // );
+
+
+
+          //---------------------------------------------------------------
+          // Log API Error
+          //---------------------------------------------------------------
+
+          final responseMessage =
+              _extractResponseMessage(error.response?.data);
+
+          final diagnosticDetails = <String>[
+            'Method: ${request.method}',
+            'Path: $path',
+            'Dio Error Type: ${error.type.name}',
+            if (error.message != null)
+              'Dio Message: ${error.message}',
+            if (responseMessage != null)
+              'Server Response: $responseMessage',
+          ].join('\n');
+
+          await LoggerService.error(
+            "API Error: ${error.type.name}, "
+            "Status: ${statusCode ?? 'No response'}",
+            error: error,
+            stack: error.stackTrace,
+            details: diagnosticDetails,
+          );
+
+          handler.next(error);
           // await LoggerService.error(
 
           //   "❌ API Error",
@@ -356,7 +385,7 @@ await LoggerService.error(
           // );
 
 
-          handler.next(error);
+         // handler.next(error);
 
         },
 
@@ -368,6 +397,82 @@ await LoggerService.error(
 
   }
 
+
+
+  //===========================================================================
+  // Extract Safe Error Details From API Response
+  //===========================================================================
+
+  static String? _extractResponseMessage(dynamic data) {
+
+    if (data == null) {
+      return null;
+    }
+
+    String? message;
+
+    if (data is Map) {
+
+      final parts = <String>[];
+
+      for (final key in [
+        'message',
+        'error',
+        'detail',
+        'code',
+      ]) {
+        final value = data[key];
+
+        if (value is String && value.trim().isNotEmpty) {
+          parts.add('$key: ${value.trim()}');
+        }
+      }
+
+      if (parts.isNotEmpty) {
+        message = parts.join(' | ');
+      }
+
+    } else if (data is String) {
+
+      message = data.trim();
+
+    }
+
+    if (message == null || message.isEmpty) {
+      return null;
+    }
+
+    // Redact potentially sensitive information.
+    message = message.replaceAll(
+      RegExp(r'Bearer\s+\S+', caseSensitive: false),
+      'Bearer [REDACTED]',
+    );
+
+    message = message.replaceAll(
+      RegExp(r'\b\d{14}\b'),
+      '[REDACTED_ID]',
+    );
+
+    message = message.replaceAll(
+      RegExp(
+        r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}',
+        caseSensitive: false,
+      ),
+      '[REDACTED_EMAIL]',
+    );
+
+    message = message.replaceAll(
+      RegExp(r'\b\d{10}\b'),
+      '[REDACTED_PHONE]',
+    );
+
+    // Prevent excessively large log entries.
+    if (message.length > 1000) {
+      message = '${message.substring(0, 1000)}...';
+    }
+
+    return message;
+  }
 
   //===========================================================================
   // Refresh Token

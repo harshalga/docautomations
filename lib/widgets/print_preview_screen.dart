@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:docautomations/services/global_loader.dart';
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 class PrintPreviewScreen extends StatefulWidget {
   final Uint8List pdfBytes; // The generated PDF bytes
@@ -100,32 +101,64 @@ Future<Uint8List> _buildPdf(format) async {
 }
 
   // 🔹 Helper Widget for PDF Preview Area
-  Widget buildPreviewContent() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
-            blurRadius: 15,
-            offset: Offset.zero,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: PdfPreview(
-          build:  _buildPdf,// (format) async => widget.pdfBytes,
-          canChangePageFormat: false,
-          canChangeOrientation: false,
-          allowSharing: false,
-          allowPrinting: false,
+
+
+Widget buildPreviewContent() {
+  return Container(
+    margin: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(30),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.25),
+          blurRadius: 15,
+          offset: Offset.zero,
         ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+      child: SfPdfViewer.memory(
+        widget.pdfBytes,
+        canShowScrollHead: true,
+        canShowScrollStatus: true,
+        enableDoubleTapZooming: true,
+        initialZoomLevel: 1.0,
+        maxZoomLevel: 4.0,
+        pageLayoutMode: PdfPageLayoutMode.continuous,
       ),
-    );
-  }
+    ),
+  );
+}
+
+
+  // Widget buildPreviewContent() {
+  //   return Container(
+  //     margin: const EdgeInsets.all(16),
+  //     decoration: BoxDecoration(
+  //       color: Colors.white,
+  //       borderRadius: BorderRadius.circular(30),
+  //       boxShadow: [
+  //         BoxShadow(
+  //           color: AppColors.primary.withValues(alpha: 0.25),
+  //           blurRadius: 15,
+  //           offset: Offset.zero,
+  //         ),
+  //       ],
+  //     ),
+  //     child: ClipRRect(
+  //       borderRadius: BorderRadius.circular(30),
+  //       child: PdfPreview(
+  //         build:  _buildPdf,// (format) async => widget.pdfBytes,
+  //         canChangePageFormat: false,
+  //         canChangeOrientation: false,
+  //         allowSharing: false,
+  //         allowPrinting: false,
+  //       ),
+  //     ),
+  //   );
+  // }
 
   @override
   Widget build(BuildContext context) {

@@ -8,6 +8,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   open_file_linux
   printing
   sentry_flutter
+  syncfusion_pdfviewer_linux
   url_launcher_linux
 )
 
