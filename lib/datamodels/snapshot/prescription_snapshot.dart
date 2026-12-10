@@ -357,7 +357,10 @@ state:
 
     dob: patient.dob,
 
-    bloodGroup: patient.bloodGroup,
+   // bloodGroup: patient.bloodGroup,
+   bloodGroup: (patient.bloodGroup?.trim().isNotEmpty ?? false)
+    ? patient.bloodGroup!.trim()
+    : null,
 
     ageAtVisit: ageAtVisit,
 
@@ -381,8 +384,8 @@ state:
   // To JSON
   //===========================================================================
 
-  Map<String, dynamic> toJson() {
-  return {
+Map<String, dynamic> toJson() {
+  final Map<String, dynamic> json = {
     "ppid": ppid,
     "abhaId": abhaId,
     "guardianPPID": guardianPPID,
@@ -390,7 +393,6 @@ state:
     "middleName": middleName,
     "lastName": lastName,
     "dob": dob?.toIso8601String(),
-    "bloodGroup": bloodGroup,
     "ageAtVisit": ageAtVisit,
     "gender": gender,
     "mobile": mobile,
@@ -398,14 +400,48 @@ state:
     "addressLine1": addressLine1,
     "addressLine2": addressLine2,
     "city": city,
-"state": state,
-
+    "state": state,
     "countryId": countryId,
     "country": country,
-
     "pinCode": pinCode,
   };
+
+  final String? normalizedBloodGroup = bloodGroup?.trim();
+
+  if (normalizedBloodGroup != null &&
+      normalizedBloodGroup.isNotEmpty) {
+    json["bloodGroup"] = normalizedBloodGroup;
+  }
+
+  return json;
 }
+
+
+//   Map<String, dynamic> toJson() {
+//   return {
+//     "ppid": ppid,
+//     "abhaId": abhaId,
+//     "guardianPPID": guardianPPID,
+//     "firstName": firstName,
+//     "middleName": middleName,
+//     "lastName": lastName,
+//     "dob": dob?.toIso8601String(),
+//     "bloodGroup": bloodGroup,
+//     "ageAtVisit": ageAtVisit,
+//     "gender": gender,
+//     "mobile": mobile,
+//     "loginEmail": loginEmail,
+//     "addressLine1": addressLine1,
+//     "addressLine2": addressLine2,
+//     "city": city,
+// "state": state,
+
+//     "countryId": countryId,
+//     "country": country,
+
+//     "pinCode": pinCode,
+//   };
+// }
 
   //===========================================================================
   // Full Name

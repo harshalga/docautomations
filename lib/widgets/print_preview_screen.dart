@@ -18,7 +18,7 @@ class PrintPreviewScreen extends StatefulWidget {
 }
 
 class _PrintPreviewScreenState extends State<PrintPreviewScreen> {
-  bool _isSharing = false;
+  final bool _isSharing = false;
 
 Future<Uint8List> _buildPdf(format) async {
   try {

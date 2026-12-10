@@ -2211,7 +2211,7 @@ if (_hasAbhaId == true) {
     // Loader is already hidden because the PDF is ready.
     // =========================================================================
 
-    if (!mounted || pdfBytes == null) {
+    if (!mounted) {
       return;
     }
 
