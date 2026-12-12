@@ -199,6 +199,76 @@ class PatientRepository {
     }
   }
 
+
+//-------------------------------------------------------------------------
+// SEARCH PATIENTS BY DEMOGRAPHIC DETAILS
+//-------------------------------------------------------------------------
+
+Future<OperationResult> searchPatientsByDemographics({
+  String? mobile,
+  String? firstName,
+  String? middleName,
+  String? lastName,
+  String? dob,
+}) async {
+  try {
+    final response =
+        await apiService.searchPatientsByDemographics(
+      mobile: mobile,
+      firstName: firstName,
+      middleName: middleName,
+      lastName: lastName,
+      dob: dob,
+    );
+
+    if (response['success'] != true) {
+      return OperationResult.failure(
+        response['message']?.toString() ??
+            'Unable to search patients.',
+        data: response['data'],
+      );
+    }
+
+    final data = response['data'];
+
+    if (data == null) {
+      return OperationResult.success(
+        'No matching patients found.',
+        data: <Patient>[],
+      );
+    }
+
+    if (data is! List) {
+      return OperationResult.failure(
+        'Invalid patient search response received.',
+      );
+    }
+
+    final patients = data.map((item) {
+      return Patient.fromJson(
+        Map<String, dynamic>.from(item),
+      );
+    }).toList();
+
+    return OperationResult.success(
+      response['message']?.toString() ??
+          'Patients retrieved successfully.',
+      data: patients,
+    );
+  } catch (error, stackTrace) {
+    await ErrorHandler.handle(
+      error,
+      stack: stackTrace,
+    );
+
+    return OperationResult.failure(
+      ErrorHandler.getUserMessage(
+        error,
+        operation: 'patient_search',
+      ),
+    );
+  }
+}
   //-------------------------------------------------------------------------
   // GET PATIENT
   //-------------------------------------------------------------------------

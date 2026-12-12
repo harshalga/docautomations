@@ -117,6 +117,29 @@ class _PatientSearchScreenState
       TextEditingController();
 
 
+  final TextEditingController _mobileController =
+      TextEditingController();
+
+  final TextEditingController _firstNameController =
+      TextEditingController();
+
+  final TextEditingController _middleNameController =
+      TextEditingController();
+
+  final TextEditingController _lastNameController =
+      TextEditingController();
+
+  final TextEditingController _dobController =
+      TextEditingController();
+
+  DateTime? _selectedDob;
+
+  // Available modes: mobile, nameDob, identifier.
+  String _searchMode = 'mobile';
+
+  // Results returned by demographic search.
+  List<Patient> _demographicMatches = [];
+
   //-------------------------------------------------------------------------
   // STATE
   //-------------------------------------------------------------------------
@@ -138,6 +161,11 @@ class _PatientSearchScreenState
   void dispose() {
 
     _ppidController.dispose();
+    _mobileController.dispose();
+    _firstNameController.dispose();
+    _middleNameController.dispose();
+    _lastNameController.dispose();
+    _dobController.dispose();
 
     super.dispose();
   }
@@ -240,7 +268,7 @@ Future<void> _searchPatient() async {
 
   setState(() {
     _isSearching = true;
-
+    _demographicMatches = [];
     _errorMessage = null;
 
     _foundPatient = null;
@@ -347,147 +375,175 @@ Future<void> _searchPatient() async {
   );
 }
 
-// Future<void> _searchPatient() async {
+void _clearPatientSearchResults() {
+  _errorMessage = null;
 
-//   // Prevent duplicate requests.
-//   if (_isSearching) {
-//     return;
-//   }
+  _foundPatient = null;
+  _foundPatientDoctor = null;
+  _foundPrescription = null;
 
-//   final identifier = _ppidController.text.trim();
+  _demographicMatches = [];
+}
 
-//   // Validate identifier.
-//   final validationMessage =
-//       _validatePatientIdentifier(identifier);
+Future<void> _pickDateOfBirth() async {
+  final now = DateTime.now();
 
-//   if (validationMessage != null) {
+  final selectedDate = await showDatePicker(
+    context: context,
+    initialDate: _selectedDob ?? now,
+    firstDate: DateTime(1900),
+    lastDate: now,
+    helpText: 'Select Patient Date of Birth',
+  );
 
-//     setState(() {
+  if (!mounted || selectedDate == null) {
+    return;
+  }
 
-//       _errorMessage = validationMessage;
+  setState(() {
+    _selectedDob = selectedDate;
+    _dobController.text = _formatDate(selectedDate);
+    _clearPatientSearchResults();
+  });
+}
 
-//       _foundPatient = null;
-//       _foundPatientDoctor = null;
-//       _foundPrescription = null;
+String _dobForApi(DateTime date) {
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
 
-//     });
+  return '$year-$month-$day';
+}
 
-//     return;
-//   }
 
-//   FocusScope.of(context).unfocus();
+Future<void> _searchPatientsByDemographics() async {
+  if (_isSearching) {
+    return;
+  }
 
-//   setState(() {
+  String? validationMessage;
 
-//     _isSearching = true;
+  final mobile = _mobileController.text.trim();
+  final firstName = _firstNameController.text.trim();
+  final middleName = _middleNameController.text.trim();
+  final lastName = _lastNameController.text.trim();
 
-//     _errorMessage = null;
+  if (_searchMode == 'mobile') {
+    if (!RegExp(r'^\d{10}$').hasMatch(mobile)) {
+      validationMessage = 'Please enter a valid 10-digit mobile number.';
+    }
+  } else {
+    if (firstName.isEmpty) {
+      validationMessage = 'Please enter the first name.';
+    } else if (lastName.isEmpty) {
+      validationMessage = 'Please enter the last name.';
+    } else if (_selectedDob == null) {
+      validationMessage = 'Please select the date of birth.';
+    }
+  }
 
-//     _foundPatient = null;
-//     _foundPatientDoctor = null;
-//     _foundPrescription = null;
+  if (validationMessage != null) {
+    setState(() {
+      _clearPatientSearchResults();
+      _errorMessage = validationMessage;
+    });
+    return;
+  }
 
-//   });
+  FocusScope.of(context).unfocus();
 
-//   try {
+  final loader = context.read<GlobalLoader>();
+  final repository = context.read<PatientRepository>();
 
-//     final repository =
-//         context.read<PatientRepository>();
+  setState(() {
+    _isSearching = true;
+    _clearPatientSearchResults();
+  });
 
-//     final searchResult =
-//         await repository.findPatientByPpid(
-//       identifier.toUpperCase(),
-//     );
+  await loader.run(
+    () async {
+      try {
+        final result = await repository.searchPatientsByDemographics(
+          mobile: _searchMode == 'mobile' ? mobile : null,
+          firstName: _searchMode == 'nameDob' ? firstName : null,
+          middleName: _searchMode == 'nameDob' &&
+                  middleName.isNotEmpty
+              ? middleName
+              : null,
+          lastName: _searchMode == 'nameDob' ? lastName : null,
+          dob: _searchMode == 'nameDob'
+              ? _dobForApi(_selectedDob!)
+              : null,
+        );
 
-//     if (!mounted) {
-//       return;
-//     }
+        if (!mounted) {
+          return;
+        }
 
-//     //=======================================================================
-//     // BACKEND FAILURE
-//     //=======================================================================
+        if (!result.success) {
+          setState(() {
+            _errorMessage = result.message.isNotEmpty
+                ? result.message
+                : 'Unable to search patients. Please try again.';
+          });
+          return;
+        }
 
-//     if (!searchResult.success) {
+        final data = result.data;
 
-//       setState(() {
+        if (data is! List<Patient>) {
+          setState(() {
+            _errorMessage =
+                'Invalid patient search response received.';
+          });
+          return;
+        }
 
-//         _errorMessage =
-//             searchResult.message.isNotEmpty
-//                 ? searchResult.message
-//                 : 'Unable to find the patient. Please try again.';
+        setState(() {
+          _demographicMatches = data;
 
-//       });
+          if (data.isEmpty) {
+            _errorMessage = 'No matching patients found.';
+          }
+        });
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Demographic patient search exception: ${error.runtimeType}',
+        );
+        debugPrintStack(stackTrace: stackTrace);
 
-//       return;
-//     }
+        if (!mounted) {
+          return;
+        }
 
-//     //=======================================================================
-//     // VALIDATE RESULT
-//     //=======================================================================
+        setState(() {
+          _errorMessage =
+              'Unable to search patients. Please try again.';
+        });
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isSearching = false;
+          });
+        }
+      }
+    },
+    message: 'Searching patients...',
+  );
+}
 
-//     if (searchResult.data is! PatientSearchResult) {
+Future<void> _selectDemographicPatient(
+  Patient patient,
+) async {
+  if (_isSearching) {
+    return;
+  }
 
-//       setState(() {
+  _ppidController.text = patient.ppid;
 
-//         _errorMessage =
-//             'We received an invalid patient record. Please try again.';
-
-//       });
-
-//       return;
-//     }
-
-//     //=======================================================================
-//     // EXTRACT PATIENT INFORMATION
-//     //=======================================================================
-
-//     final result =
-//         searchResult.data as PatientSearchResult;
-
-//     setState(() {
-
-//       _foundPatient = result.patient;
-
-//       _foundPatientDoctor = result.patientDoctor;
-
-//       _foundPrescription = result.prescription;
-
-//       _errorMessage = null;
-
-//     });
-
-//   } catch (error, stackTrace) {
-
-//     if (!mounted) {
-//       return;
-//     }
-
-//     // Unexpected screen-level exception.
-//     debugPrint(
-//       'Patient search screen exception: ${error.runtimeType}',
-//     );
-
-//     setState(() {
-
-//       _errorMessage =
-//           'Unable to search for the patient. Please try again.';
-
-//     });
-
-//   } finally {
-
-//     if (mounted) {
-
-//       setState(() {
-
-//         _isSearching = false;
-
-//       });
-
-//     }
-//   }
-// }
-
+  // Reuse the existing PPID/ABHA search workflow.
+  await _searchPatient();
+}
 
   
 String? _extractAbhaId(String rawValue) {
@@ -734,7 +790,15 @@ void _selectPatient() {
                       height: 20,
                     ),
 
+                    //===========================================================
+                  // DEMOGRAPHIC SEARCH RESULTS
+                  //===========================================================
 
+                  if (_demographicMatches.isNotEmpty)
+                    _buildDemographicResults(theme),
+
+                  if (_demographicMatches.isNotEmpty)
+                    const SizedBox(height: 24),
                   //===========================================================
                   // FOUND PATIENT
                   //===========================================================
@@ -842,7 +906,7 @@ void _selectPatient() {
 
         Text(
 
-          'Search using the PPID/ABHA ID or scan the patient QR code.',
+          'Find patients using their mobile number, name and date of birth, or PPID/ABHA ID.',
 
           textAlign:
               TextAlign.center,
@@ -865,154 +929,524 @@ void _selectPatient() {
   //-------------------------------------------------------------------------
   // SEARCH CARD
   //-------------------------------------------------------------------------
+Widget _buildSearchCard(ThemeData theme) {
+  return Card(
+    elevation: 0,
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Search Existing Patient',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
 
-  Widget _buildSearchCard(
-    ThemeData theme,
-  ) {
+          const SizedBox(height: 16),
 
-    return Card(
+          // SEARCH MODE
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Mobile Number'),
+                selected: _searchMode == 'mobile',
+                onSelected: _isSearching
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _searchMode = 'mobile';
+                          _clearPatientSearchResults();
+                        });
+                      },
+              ),
+              ChoiceChip(
+                label: const Text('Name + DOB'),
+                selected: _searchMode == 'nameDob',
+                onSelected: _isSearching
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _searchMode = 'nameDob';
+                          _clearPatientSearchResults();
+                        });
+                      },
+              ),
+              ChoiceChip(
+                label: const Text('PPID / ABHA'),
+                selected: _searchMode == 'identifier',
+                onSelected: _isSearching
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _searchMode = 'identifier';
+                          _clearPatientSearchResults();
+                        });
+                      },
+              ),
+            ],
+          ),
 
-      elevation:
-          0,
+          const SizedBox(height: 20),
 
-      child:
-          Padding(
+          //=========================================================
+          // MOBILE SEARCH
+          //=========================================================
 
-        padding:
-            const EdgeInsets.all(20),
+          if (_searchMode == 'mobile') ...[
+            TextFormField(
+              controller: _mobileController,
+              enabled: !_isSearching,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              onChanged: (_) {
+                setState(_clearPatientSearchResults);
+              },
+              onFieldSubmitted: (_) =>
+                  _searchPatientsByDemographics(),
+              decoration: const InputDecoration(
+                labelText: 'Patient Mobile Number',
+                hintText: 'Enter 10-digit mobile number',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+          ],
 
-        child:
-            Column(
+          //=========================================================
+          // NAME + DOB SEARCH
+          //=========================================================
 
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
-
-          children: [
-
-            Text(
-
-              'Search Existing Patient',
-
-              style:
-                  theme.textTheme.titleMedium?.copyWith(
-
-                fontWeight:
-                    FontWeight.w800,
+          if (_searchMode == 'nameDob') ...[
+            TextFormField(
+              controller: _firstNameController,
+              enabled: !_isSearching,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {
+                setState(_clearPatientSearchResults);
+              },
+              decoration: const InputDecoration(
+                labelText: 'First Name',
+                prefixIcon: Icon(Icons.person_outline),
               ),
             ),
 
+            const SizedBox(height: 14),
 
-            const SizedBox(
-              height: 16,
+            TextFormField(
+              controller: _middleNameController,
+              enabled: !_isSearching,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {
+                setState(_clearPatientSearchResults);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Middle Name (Optional)',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
             ),
 
-TextFormField(
+            const SizedBox(height: 14),
 
-  controller: _ppidController,
+            TextFormField(
+              controller: _lastNameController,
+              enabled: !_isSearching,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {
+                setState(_clearPatientSearchResults);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Last Name',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+            ),
 
-  enabled: !_isSearching,
+            const SizedBox(height: 14),
 
-  textCapitalization: TextCapitalization.characters,
+            TextFormField(
+              controller: _dobController,
+              readOnly: true,
+              enabled: !_isSearching,
+              onTap: _isSearching ? null : _pickDateOfBirth,
+              decoration: const InputDecoration(
+                labelText: 'Date of Birth',
+                hintText: 'Select date of birth',
+                prefixIcon: Icon(Icons.calendar_today_outlined),
+                suffixIcon: Icon(Icons.date_range_rounded),
+              ),
+            ),
+          ],
 
-  keyboardType: TextInputType.text,
+          //=========================================================
+          // EXISTING PPID / ABHA SEARCH
+          //=========================================================
 
-  autocorrect: false,
+          if (_searchMode == 'identifier') ...[
+            TextFormField(
+              controller: _ppidController,
+              enabled: !_isSearching,
+              textCapitalization: TextCapitalization.characters,
+              keyboardType: TextInputType.text,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'[A-Fa-f0-9]'),
+                ),
+                LengthLimitingTextInputFormatter(14),
+              ],
+              onChanged: (_) {
+                setState(_clearPatientSearchResults);
+              },
+              onFieldSubmitted: (_) => _searchPatient(),
+              decoration: InputDecoration(
+                labelText: 'Patient PPID / ABHA ID',
+                hintText: 'Enter Patient PPID or ABHA ID',
+                prefixIcon: const Icon(Icons.badge_outlined),
+                suffixIcon: IconButton(
+                  tooltip: 'Scan QR Code',
+                  onPressed: _isSearching ? null : _scanQRCode,
+                  icon: const Icon(
+                    Icons.qr_code_scanner_rounded,
+                  ),
+                ),
+              ),
+            ),
+          ],
 
-  enableSuggestions: false,
+          const SizedBox(height: 20),
 
-  inputFormatters: [
-
-    FilteringTextInputFormatter.allow(
-      RegExp(r'[A-Fa-f0-9]'),
-    ),
-
-    LengthLimitingTextInputFormatter(14),
-
-  ],
-
-  onChanged: (_) {
-
-    if (_errorMessage != null ||
-        _foundPatient != null) {
-
-      setState(() {
-
-        _errorMessage = null;
-
-        _foundPatient = null;
-        _foundPatientDoctor = null;
-        _foundPrescription = null;
-
-      });
-    }
-  },
-
-  onFieldSubmitted: (_) => _searchPatient(),
-
-  decoration: InputDecoration(
-
-    labelText: 'Patient PPID / ABHA ID',
-
-    hintText: 'Enter Patient PPID or ABHA ID',
-
-    prefixIcon: const Icon(
-      Icons.badge_outlined,
-    ),
-
-    suffixIcon: IconButton(
-
-      tooltip: 'Scan QR Code',
-
-      onPressed: _isSearching
-          ? null
-          : _scanQRCode,
-
-      icon: const Icon(
-        Icons.qr_code_scanner_rounded,
+          SizedBox(
+            height: 50,
+            child: FilledButton.icon(
+              onPressed: _isSearching
+                  ? null
+                  : _searchMode == 'identifier'
+                      ? _searchPatient
+                      : _searchPatientsByDemographics,
+              icon: const Icon(Icons.search_rounded),
+              label: const Text(
+                'Search Patient',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-
     ),
+  );
+}
 
-  ),
+Widget _buildDemographicResults(ThemeData theme) {
+  if (_demographicMatches.isEmpty) {
+    return const SizedBox.shrink();
+  }
 
-),
+  return Card(
+    elevation: 0,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Matching Patients (${_demographicMatches.length})',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            'Select the correct patient to continue.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          ...List.generate(_demographicMatches.length, (index) {
+            final patient = _demographicMatches[index];
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+
+                leading: CircleAvatar(
+                  backgroundColor: theme.colorScheme.surface,
+                  child: Icon(
+                    Icons.person_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+
+                title: Text(
+                  _patientName(patient),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PPID: ${patient.ppid}',
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    Text(
+                      'DOB: ${_formatDate(patient.dob)}',
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    if (_hasValue(patient.mobile))
+                      Text(
+                        'Mobile: ${patient.mobile}',
+                        style: TextStyle(
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                  ],
+                ),
+
+                trailing: Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+
+                onTap: _isSearching
+                    ? null
+                    : () {
+                        _selectDemographicPatient(patient);
+                      },
+              ),
+            );
+
+            // return Column(
+            //   children: [
+            //     ListTile(
+            //       contentPadding: EdgeInsets.zero,
+
+            //       leading: CircleAvatar(
+            //         backgroundColor:
+            //             theme.colorScheme.secondaryContainer,
+            //         child: Icon(
+            //           Icons.person_rounded,
+            //           color:
+            //               theme.colorScheme.onSecondaryContainer,
+            //         ),
+            //       ),
+
+            //       title: Text(
+            //         _patientName(patient),
+            //         style: const TextStyle(
+            //           fontWeight: FontWeight.w700,
+            //         ),
+            //       ),
+
+            //       subtitle: Column(
+            //         crossAxisAlignment: CrossAxisAlignment.start,
+            //         children: [
+            //           Text('PPID: ${patient.ppid}'),
+            //           Text(
+            //             'DOB: ${_formatDate(patient.dob)}',
+            //           ),
+            //           if (_hasValue(patient.mobile))
+            //             Text('Mobile: ${patient.mobile}'),
+            //         ],
+            //       ),
+
+            //       trailing: const Icon(
+            //         Icons.arrow_forward_ios_rounded,
+            //         size: 18,
+            //       ),
+
+            //       onTap: _isSearching
+            //           ? null
+            //           : () {
+            //               _selectDemographicPatient(patient);
+            //             },
+            //     ),
+
+            //     if (index < _demographicMatches.length - 1)
+            //       const Divider(height: 16),
+            //   ],
+            // );
+          }),
+        ],
+      ),
+    ),
+  );
+}
+//   Widget _buildSearchCard(
+//     ThemeData theme,
+//   ) {
+
+//     return Card(
+
+//       elevation:
+//           0,
+
+//       child:
+//           Padding(
+
+//         padding:
+//             const EdgeInsets.all(20),
+
+//         child:
+//             Column(
+
+//           crossAxisAlignment:
+//               CrossAxisAlignment.stretch,
+
+//           children: [
+
+//             Text(
+
+//               'Search Existing Patient',
+
+//               style:
+//                   theme.textTheme.titleMedium?.copyWith(
+
+//                 fontWeight:
+//                     FontWeight.w800,
+//               ),
+//             ),
+
+
+//             const SizedBox(
+//               height: 16,
+//             ),
+
+// TextFormField(
+
+//   controller: _ppidController,
+
+//   enabled: !_isSearching,
+
+//   textCapitalization: TextCapitalization.characters,
+
+//   keyboardType: TextInputType.text,
+
+//   autocorrect: false,
+
+//   enableSuggestions: false,
+
+//   inputFormatters: [
+
+//     FilteringTextInputFormatter.allow(
+//       RegExp(r'[A-Fa-f0-9]'),
+//     ),
+
+//     LengthLimitingTextInputFormatter(14),
+
+//   ],
+
+//   onChanged: (_) {
+
+//     if (_errorMessage != null ||
+//         _foundPatient != null) {
+
+//       setState(() {
+
+//         _errorMessage = null;
+
+//         _foundPatient = null;
+//         _foundPatientDoctor = null;
+//         _foundPrescription = null;
+
+//       });
+//     }
+//   },
+
+//   onFieldSubmitted: (_) => _searchPatient(),
+
+//   decoration: InputDecoration(
+
+//     labelText: 'Patient PPID / ABHA ID',
+
+//     hintText: 'Enter Patient PPID or ABHA ID',
+
+//     prefixIcon: const Icon(
+//       Icons.badge_outlined,
+//     ),
+
+//     suffixIcon: IconButton(
+
+//       tooltip: 'Scan QR Code',
+
+//       onPressed: _isSearching
+//           ? null
+//           : _scanQRCode,
+
+//       icon: const Icon(
+//         Icons.qr_code_scanner_rounded,
+//       ),
+
+//     ),
+
+//   ),
+
+// ),
            
 
 
-            const SizedBox(
-              height: 16,
-            ),
+//             const SizedBox(
+//               height: 16,
+//             ),
 
 
             
 
 
-            SizedBox(
-              height: 50,
-              child: FilledButton.icon(
+//             SizedBox(
+//               height: 50,
+//               child: FilledButton.icon(
 
-                onPressed: _isSearching
-                    ? null
-                    : _searchPatient,
+//                 onPressed: _isSearching
+//                     ? null
+//                     : _searchPatient,
 
-                icon: const Icon(
-                  Icons.search_rounded,
-                ),
+//                 icon: const Icon(
+//                   Icons.search_rounded,
+//                 ),
 
-                label: const Text(
-                  'Search Patient',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
+//                 label: const Text(
+//                   'Search Patient',
+//                   style: TextStyle(
+//                     fontWeight: FontWeight.w700,
+//                   ),
+//                 ),
+//               ),
+//             ),
 
-          ],
-        ),
-      ),
-    );
-  }
+//           ],
+//         ),
+//       ),
+//     );
+//   }
 
 
   //-------------------------------------------------------------------------

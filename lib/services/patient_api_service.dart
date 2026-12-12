@@ -70,6 +70,84 @@ class PatientApiService {
   }
 
 
+//-------------------------------------------------------------------------
+// DEMOGRAPHIC PATIENT SEARCH
+//-------------------------------------------------------------------------
+
+Future<Map<String, dynamic>> searchPatientsByDemographics({
+  String? mobile,
+  String? firstName,
+  String? middleName,
+  String? lastName,
+  String? dob,
+}) async {
+  final requestData = <String, dynamic>{};
+
+  if (mobile != null && mobile.trim().isNotEmpty) {
+    requestData['mobile'] = mobile.trim();
+  } else {
+    if (firstName == null || firstName.trim().isEmpty) {
+      throw ArgumentError('First name is required.');
+    }
+
+    if (lastName == null || lastName.trim().isEmpty) {
+      throw ArgumentError('Last name is required.');
+    }
+
+    if (dob == null || dob.trim().isEmpty) {
+      throw ArgumentError('Date of birth is required.');
+    }
+
+    requestData['firstName'] = firstName.trim();
+    requestData['lastName'] = lastName.trim();
+    requestData['dob'] = dob.trim();
+
+    if (middleName != null && middleName.trim().isNotEmpty) {
+      requestData['middleName'] = middleName.trim();
+    }
+  }
+
+  final response = await _dio.post(
+    '$_baseEndpoint/demographic-search',
+    data: requestData,
+  );
+
+  return Map<String, dynamic>.from(response.data);
+}
+
+// Future<Map<String, dynamic>> searchPatientsByDemographics({
+//   String? mobile,
+//   String? firstName,
+//   String? middleName,
+//   String? lastName,
+//   String? dob,
+// }) async {
+//   final requestData = <String, dynamic>{};
+
+//   if (mobile != null && mobile.trim().isNotEmpty) {
+//     requestData['mobile'] = mobile.trim();
+//   } else {
+//     requestData['firstName'] = firstName?.trim();
+//     requestData['lastName'] = lastName?.trim();
+//     requestData['dob'] = dob;
+
+//     if (middleName != null && middleName.trim().isNotEmpty) {
+//       requestData['middleName'] = middleName.trim();
+//     }
+
+//     requestData.removeWhere(
+//       (key, value) => value == null || value.toString().isEmpty,
+//     );
+//   }
+
+//   final response = await _dio.post(
+//     '$_baseEndpoint/demographic-search',
+//     data: requestData,
+//   );
+
+//   return Map<String, dynamic>.from(response.data);
+// }
+
   //===========================================================================
   // Add ABHA ID To Existing Patient
   //===========================================================================
