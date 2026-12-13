@@ -498,57 +498,7 @@ Widget build(BuildContext context) {
   );
 }
 
-  // @override
-  // Widget build(BuildContext context) {
-  //   return ChangeNotifierProvider.value(
-  //     value: controller,
-  //     child: Consumer<AddPrescriptionController>(
-  //       builder: (
-  //         context,
-  //         controller,
-  //         child,
-  //       ) {
-  //         if (controller.isLoading) {
-  //           return const Scaffold(
-  //             body: Center(
-  //               child: CircularProgressIndicator(),
-  //             ),
-  //           );
-  //         }
-
-  //         return Scaffold(
-  //           appBar: AppBar(
-  //             title: Text(
-  //               widget.mode == PatientMode.newPatient
-  //                   ? "New Prescription"
-  //                   : "Patient Prescription",
-  //             ),
-  //           ),
-  //           body: SafeArea(
-  //               child: Form(
-  //               key: _formKey,
-  //               child: SingleChildScrollView(
-  //                 padding: const EdgeInsets.all(16),
-  //                 child: Column(
-  //                 crossAxisAlignment: CrossAxisAlignment.stretch,
-  //                 children: [
-  //                   _buildPatientSection(),
-  //                   const SizedBox(height: 16),
-  //                   _buildConsultationSection(),
-  //                   const SizedBox(height: 16),
-  //                   _buildMedicineSection(),
-  //                   const SizedBox(height: 24),
-  //                   _buildGenerateButton(),
-  //                 ],
-  //               ),
-  //             ),
-  //           ),
-  //           ),
-  //         );
-  //       },
-  //     ),
-  //   );
-  // }
+  
 
   //-------------------------------------------------------------------------
   // Patient Section

@@ -1,16 +1,13 @@
 
-import 'package:docautomations/common/app_theme.dart';
-import 'package:docautomations/services/support_api_service.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'package:docautomations/services/global_loader.dart';
-import 'package:docautomations/commonwidget/global_loader_overlay.dart';
-
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
 
+import 'package:docautomations/common/app_theme.dart';
+import 'package:docautomations/services/support_api_service.dart';
 
 //-----------------------------------------------------------------------------
 // APPLICATION
@@ -19,7 +16,7 @@ import 'dart:ui';
 import 'package:docautomations/widgets/app_entry_point.dart';
 
 //-----------------------------------------------------------------------------
-// Controller
+// CONTROLLER
 //-----------------------------------------------------------------------------
 
 import 'package:docautomations/controllers/application_controller.dart';
@@ -60,8 +57,9 @@ import 'package:docautomations/services/theme_cache/theme_cache_manager.dart';
 import 'package:docautomations/application/application_bootstrapper.dart';
 import 'package:docautomations/device_assets/asset_manager.dart';
 import 'package:docautomations/storage/local_storage_service.dart';
-
 import 'package:docautomations/services/logger_service.dart';
+import 'package:docautomations/services/global_loader.dart';
+import 'package:docautomations/commonwidget/global_loader_overlay.dart';
 
 //-----------------------------------------------------------------------------
 // MAIN
@@ -76,34 +74,28 @@ Future<void> main() async {
 
   await LoggerService.init();
 
+  //-------------------------------------------------------------------------
+  // GLOBAL ERROR HANDLERS
+  //-------------------------------------------------------------------------
 
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
 
+    unawaited(
+      LoggerService.logFlutterError(details),
+    );
+  };
 
-//-------------------------------------------------------------------------
-// GLOBAL ERROR HANDLERS
-//-------------------------------------------------------------------------
+  PlatformDispatcher.instance.onError = (
+    Object error,
+    StackTrace stack,
+  ) {
+    unawaited(
+      LoggerService.logZonedError(error, stack),
+    );
 
-FlutterError.onError = (FlutterErrorDetails details) {
-
-  FlutterError.presentError(details);
-
-  unawaited(
-    LoggerService.logFlutterError(details),
-  );
-};
-
-PlatformDispatcher.instance.onError = (
-  Object error,
-  StackTrace stack,
-) {
-
-  unawaited(
-    LoggerService.logZonedError(error, stack),
-  );
-
-  return true;
-};
-
+    return true;
+  };
 
   //-------------------------------------------------------------------------
   // LOCAL SERVICES
@@ -123,14 +115,14 @@ PlatformDispatcher.instance.onError = (
 
   final referenceDataApiService = ReferenceDataApiService();
 
+  final layoutApiService = LayoutApiService();
 
-  final layoutApiService =     LayoutApiService();
+  final prescriptionApiService = PrescriptionApiService();
 
-  final prescriptionApiService =   PrescriptionApiService();
-
-  final patientApiService =     PatientApiService();
+  final patientApiService = PatientApiService();
 
   final themeApiService = ThemeApiService();
+
   //-------------------------------------------------------------------------
   // REPOSITORIES
   //-------------------------------------------------------------------------
@@ -144,24 +136,22 @@ PlatformDispatcher.instance.onError = (
     localStorage: localStorage,
   );
 
-  final layoutRepository =   LayoutRepository(
-  apiService: layoutApiService,
-);
+  final layoutRepository = LayoutRepository(
+    apiService: layoutApiService,
+  );
 
+  final prescriptionRepository = PrescriptionRepository(
+    apiService: prescriptionApiService,
+  );
 
-final prescriptionRepository =
-    PrescriptionRepository(
-  apiService: prescriptionApiService,
-);
+  final patientRepository = PatientRepository(
+    apiService: patientApiService,
+  );
 
-final patientRepository =
-    PatientRepository(
-  apiService: patientApiService,
-);
+  final themeRepository = ThemeRepository(
+    apiService: themeApiService,
+  );
 
-final themeRepository = ThemeRepository(
-  apiService: themeApiService,
-);
   //-------------------------------------------------------------------------
   // APPLICATION BOOTSTRAPPER
   //-------------------------------------------------------------------------
@@ -180,77 +170,75 @@ final themeRepository = ThemeRepository(
 
   runApp(
     MultiProvider(
-     providers: [
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => GlobalLoader(),
+        ),
 
-      ChangeNotifierProvider(
-  create: (_) => GlobalLoader(),
-),
+        //---------------------------------------------------------------------
+        // AUTHENTICATION
+        //---------------------------------------------------------------------
 
-  //---------------------------------------------------------------------
-  // AUTHENTICATION
-  //---------------------------------------------------------------------
+        ChangeNotifierProvider(
+          create: (_) => AuthenticationProvider(),
+        ),
 
-  ChangeNotifierProvider(
-    create: (_) => AuthenticationProvider(),
-  ),
+        Provider<SupportApiService>(
+          create: (_) => SupportApiService(),
+        ),
 
+        //---------------------------------------------------------------------
+        // APPLICATION DEPENDENCIES
+        //---------------------------------------------------------------------
 
-Provider<SupportApiService>(
-    create: (_) => SupportApiService(),
-),
-  //---------------------------------------------------------------------
-  // APPLICATION DEPENDENCIES
-  //---------------------------------------------------------------------
+        Provider<DoctorRepository>.value(
+          value: doctorRepository,
+        ),
 
-  Provider<DoctorRepository>.value(
-    value: doctorRepository,
-  ),
+        Provider<ReferenceDataRepository>.value(
+          value: referenceDataRepository,
+        ),
 
-  Provider<ReferenceDataRepository>.value(
-    value: referenceDataRepository,
-  ),
+        Provider<LayoutRepository>.value(
+          value: layoutRepository,
+        ),
 
-  Provider<LayoutRepository>.value(
-    value: layoutRepository,
-  ),
+        Provider<PrescriptionRepository>.value(
+          value: prescriptionRepository,
+        ),
 
-  Provider<PrescriptionRepository>.value(
-    value: prescriptionRepository,
-  ),
+        Provider<PatientRepository>.value(
+          value: patientRepository,
+        ),
 
-  Provider<PatientRepository>.value(
-  value: patientRepository,
-),
+        Provider<ThemeRepository>.value(
+          value: themeRepository,
+        ),
 
+        Provider<ThemeCacheManager>.value(
+          value: themeCacheManager,
+        ),
 
-Provider<ThemeRepository>.value(
-  value: themeRepository,
-),
+        Provider<AssetManager>.value(
+          value: assetManager,
+        ),
 
-Provider<ThemeCacheManager>.value(
-  value: themeCacheManager,
-),
- 
+        Provider<LocalStorageService>.value(
+          value: localStorage,
+        ),
 
-  Provider<AssetManager>.value(
-    value: assetManager,
-  ),
+        Provider<ApplicationBootstrapper>.value(
+          value: applicationBootstrapper,
+        ),
 
-  Provider<LocalStorageService>.value(
-    value: localStorage,
-  ),
+        ChangeNotifierProvider(
+          create: (_) => ApplicationController(
+            initializer: applicationBootstrapper,
+            assetManager: assetManager,
+          ),
+        ),
+      ],
 
-  Provider<ApplicationBootstrapper>.value(
-    value: applicationBootstrapper,
-  ),
-
-  ChangeNotifierProvider(
-    create: (_) => ApplicationController(
-      initializer: applicationBootstrapper,
-      assetManager: assetManager,
-    ),
-  ),
-],
       child: const PrescriptorApp(),
     ),
   );
@@ -271,33 +259,31 @@ class PrescriptorApp extends StatelessWidget {
       title: 'Prescriptor',
 
       //-------------------------------------------------------------------------
+      // LOCALIZATION
+      //-------------------------------------------------------------------------
+
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+
+      supportedLocales: const [
+        Locale('en', 'IN'),
+        Locale('en', 'GB'),
+      ],
+
+      //-------------------------------------------------------------------------
       // THEME
       //-------------------------------------------------------------------------
 
-       theme: AppTheme.light,
+      theme: AppTheme.light,
 
-       builder: (context, child) {
-    return GlobalLoaderOverlay(
-      child: child ?? const SizedBox.shrink(),
-    );
-  },
-       // ThemeData(
-      //   useMaterial3: true,
-
-      //   colorScheme: ColorScheme.fromSeed(
-      //     seedColor: Colors.orange,
-      //   ),
-
-      //   scaffoldBackgroundColor: Colors.white,
-
-      //   appBarTheme: const AppBarTheme(
-      //     centerTitle: true,
-      //   ),
-
-      //   inputDecorationTheme: const InputDecorationTheme(
-      //     border: OutlineInputBorder(),
-      //   ),
-      // ),
+      builder: (context, child) {
+        return GlobalLoaderOverlay(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
 
       //-------------------------------------------------------------------------
       // APPLICATION ENTRY POINT
@@ -307,7 +293,3 @@ class PrescriptorApp extends StatelessWidget {
     );
   }
 }
-
-
-
-

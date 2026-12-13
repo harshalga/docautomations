@@ -50,25 +50,7 @@ Future<Uint8List> _buildPdf(format) async {
     rethrow;
   }
 }
-  // Future<void> _sharePdf() async {
-  //   setState(() => _isSharing = true);
-  //   try {
-  //     final dir = await getTemporaryDirectory();
-  //     final file = File('${dir.path}/prescription_preview.pdf');
-  //     await file.writeAsBytes(widget.pdfBytes);
-  //     await Share.shareXFiles(
-  //       [XFile(file.path)],
-  //       text: 'Prescription from Prescriptor',
-  //     );
-  //   } catch (e,s) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text("Error sharing PDF: $e")),
-  //     );
-  //     ErrorHandler.handle(e,stack: s);
-  //   } finally {
-  //     setState(() => _isSharing = false);
-  //   }
-  // }
+  
 
   Future<void> _sharePdf() async {
   final loader = context.read<GlobalLoader>();
@@ -133,32 +115,7 @@ Widget buildPreviewContent() {
 }
 
 
-  // Widget buildPreviewContent() {
-  //   return Container(
-  //     margin: const EdgeInsets.all(16),
-  //     decoration: BoxDecoration(
-  //       color: Colors.white,
-  //       borderRadius: BorderRadius.circular(30),
-  //       boxShadow: [
-  //         BoxShadow(
-  //           color: AppColors.primary.withValues(alpha: 0.25),
-  //           blurRadius: 15,
-  //           offset: Offset.zero,
-  //         ),
-  //       ],
-  //     ),
-  //     child: ClipRRect(
-  //       borderRadius: BorderRadius.circular(30),
-  //       child: PdfPreview(
-  //         build:  _buildPdf,// (format) async => widget.pdfBytes,
-  //         canChangePageFormat: false,
-  //         canChangeOrientation: false,
-  //         allowSharing: false,
-  //         allowPrinting: false,
-  //       ),
-  //     ),
-  //   );
-  // }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -218,39 +175,86 @@ Widget buildPreviewContent() {
                 child: buildPreviewContent(),
               ),
 
-              // 🔹 Buttons (Back / Print)
+              // Buttons (Back / Next Patient / Print)
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 16,
+                ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey.shade400,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    // BACK BUTTON
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.grey.shade400,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_ios_new),
-                      label: const Text(
-                        "Back",
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                        label: const Text(
+                          "Back",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blueAccent,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+
+                    const SizedBox(width: 8),
+
+                    // NEXT PATIENT BUTTON
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.teal,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).popUntil(
+                            (route) => route.isFirst,
+                          );
+                        },
+                        icon: const Icon(Icons.person_search, size: 18),
+                        label: const Text(
+                          "Next Patient",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      onPressed: () async {
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // PRINT BUTTON
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
                           final loader = context.read<GlobalLoader>();
 
                           try {
@@ -266,25 +270,29 @@ Widget buildPreviewContent() {
                             if (!context.mounted) return;
 
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Printing failed: $e')),
+                              SnackBar(
+                                content: Text('Printing failed: $e'),
+                              ),
                             );
 
                             ErrorHandler.handle(e, stack: s);
                           }
                         },
-                      // onPressed: () async {
-                      //   await Printing.layoutPdf(
-                      //       onLayout: (format) async => widget.pdfBytes);
-                      // },
-                      icon: const Icon(Icons.print),
-                      label: const Text(
-                        "Print",
-                        style: TextStyle(color: Colors.black , fontWeight: FontWeight.bold),
+                        icon: const Icon(Icons.print, size: 18),
+                        label: const Text(
+                          "Print",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+
+              
             ],
           ),
         ),

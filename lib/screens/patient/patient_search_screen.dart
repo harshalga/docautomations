@@ -335,15 +335,24 @@ Future<void> _searchPatient() async {
         final result =
             searchResult.data as PatientSearchResult;
 
-        setState(() {
-          _foundPatient = result.patient;
+        // setState(() {
+        //   _foundPatient = result.patient;
 
-          _foundPatientDoctor = result.patientDoctor;
+        //   _foundPatientDoctor = result.patientDoctor;
 
-          _foundPrescription = result.prescription;
+        //   _foundPrescription = result.prescription;
 
-          _errorMessage = null;
-        });
+        //   _errorMessage = null;
+        // });
+        //=========================================================
+        // PATIENT IDENTIFIED — OPEN NEXT SCREEN
+        //=========================================================
+
+        widget.onPatientSelected(
+          result.patient,
+          result.patientDoctor,
+          result.prescription,
+        );
 
       } catch (error, stackTrace) {
 
@@ -393,7 +402,14 @@ Future<void> _pickDateOfBirth() async {
     initialDate: _selectedDob ?? now,
     firstDate: DateTime(1900),
     lastDate: now,
-    helpText: 'Select Patient Date of Birth',
+
+    locale: const Locale('en', 'GB'),
+
+    initialEntryMode: DatePickerEntryMode.calendar,
+
+    helpText: 'Select date in DD/MM/YYYY',
+
+    initialDatePickerMode: DatePickerMode.year,
   );
 
   if (!mounted || selectedDate == null) {
@@ -541,7 +557,7 @@ Future<void> _selectDemographicPatient(
 
   _ppidController.text = patient.ppid;
 
-  // Reuse the existing PPID/ABHA search workflow.
+  // Existing PPID lookup now opens the next screen automatically.
   await _searchPatient();
 }
 
@@ -799,21 +815,7 @@ void _selectPatient() {
 
                   if (_demographicMatches.isNotEmpty)
                     const SizedBox(height: 24),
-                  //===========================================================
-                  // FOUND PATIENT
-                  //===========================================================
-
-                  if (_foundPatient != null)
-                    _buildPatientCard(
-                      theme,
-                      _foundPatient!,
-                    ),
-
-
-                  if (_foundPatient != null)
-                    const SizedBox(
-                      height: 24,
-                    ),
+                  
 
 
                   //===========================================================
@@ -951,42 +953,37 @@ Widget _buildSearchCard(ThemeData theme) {
             spacing: 8,
             runSpacing: 8,
             children: [
-              ChoiceChip(
-                label: const Text('Mobile Number'),
-                selected: _searchMode == 'mobile',
-                onSelected: _isSearching
-                    ? null
-                    : (_) {
-                        setState(() {
-                          _searchMode = 'mobile';
-                          _clearPatientSearchResults();
-                        });
-                      },
-              ),
-              ChoiceChip(
-                label: const Text('Name + DOB'),
-                selected: _searchMode == 'nameDob',
-                onSelected: _isSearching
-                    ? null
-                    : (_) {
-                        setState(() {
-                          _searchMode = 'nameDob';
-                          _clearPatientSearchResults();
-                        });
-                      },
-              ),
-              ChoiceChip(
-                label: const Text('PPID / ABHA'),
-                selected: _searchMode == 'identifier',
-                onSelected: _isSearching
-                    ? null
-                    : (_) {
-                        setState(() {
-                          _searchMode = 'identifier';
-                          _clearPatientSearchResults();
-                        });
-                      },
-              ),
+                //=========================================================
+                // SEARCH MODE TABS
+                //=========================================================
+
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildSearchTab(
+                        theme,
+                        label: 'Mobile',
+                        mode: 'mobile',
+                      ),
+                      _buildSearchTab(
+                        theme,
+                        label: 'Name + DOB',
+                        mode: 'nameDob',
+                      ),
+                      _buildSearchTab(
+                        theme,
+                        label: 'PPID / ABHA',
+                        mode: 'identifier',
+                      ),
+                    ],
+                  ),
+                ),
+              
             ],
           ),
 
@@ -1144,6 +1141,9 @@ Widget _buildSearchCard(ThemeData theme) {
   );
 }
 
+
+
+
 Widget _buildDemographicResults(ThemeData theme) {
   if (_demographicMatches.isEmpty) {
     return const SizedBox.shrink();
@@ -1244,476 +1244,94 @@ Widget _buildDemographicResults(ThemeData theme) {
               ),
             );
 
-            // return Column(
-            //   children: [
-            //     ListTile(
-            //       contentPadding: EdgeInsets.zero,
-
-            //       leading: CircleAvatar(
-            //         backgroundColor:
-            //             theme.colorScheme.secondaryContainer,
-            //         child: Icon(
-            //           Icons.person_rounded,
-            //           color:
-            //               theme.colorScheme.onSecondaryContainer,
-            //         ),
-            //       ),
-
-            //       title: Text(
-            //         _patientName(patient),
-            //         style: const TextStyle(
-            //           fontWeight: FontWeight.w700,
-            //         ),
-            //       ),
-
-            //       subtitle: Column(
-            //         crossAxisAlignment: CrossAxisAlignment.start,
-            //         children: [
-            //           Text('PPID: ${patient.ppid}'),
-            //           Text(
-            //             'DOB: ${_formatDate(patient.dob)}',
-            //           ),
-            //           if (_hasValue(patient.mobile))
-            //             Text('Mobile: ${patient.mobile}'),
-            //         ],
-            //       ),
-
-            //       trailing: const Icon(
-            //         Icons.arrow_forward_ios_rounded,
-            //         size: 18,
-            //       ),
-
-            //       onTap: _isSearching
-            //           ? null
-            //           : () {
-            //               _selectDemographicPatient(patient);
-            //             },
-            //     ),
-
-            //     if (index < _demographicMatches.length - 1)
-            //       const Divider(height: 16),
-            //   ],
-            // );
+            
           }),
         ],
       ),
     ),
   );
 }
-//   Widget _buildSearchCard(
-//     ThemeData theme,
-//   ) {
 
-//     return Card(
-
-//       elevation:
-//           0,
-
-//       child:
-//           Padding(
-
-//         padding:
-//             const EdgeInsets.all(20),
-
-//         child:
-//             Column(
-
-//           crossAxisAlignment:
-//               CrossAxisAlignment.stretch,
-
-//           children: [
-
-//             Text(
-
-//               'Search Existing Patient',
-
-//               style:
-//                   theme.textTheme.titleMedium?.copyWith(
-
-//                 fontWeight:
-//                     FontWeight.w800,
-//               ),
-//             ),
-
-
-//             const SizedBox(
-//               height: 16,
-//             ),
-
-// TextFormField(
-
-//   controller: _ppidController,
-
-//   enabled: !_isSearching,
-
-//   textCapitalization: TextCapitalization.characters,
-
-//   keyboardType: TextInputType.text,
-
-//   autocorrect: false,
-
-//   enableSuggestions: false,
-
-//   inputFormatters: [
-
-//     FilteringTextInputFormatter.allow(
-//       RegExp(r'[A-Fa-f0-9]'),
-//     ),
-
-//     LengthLimitingTextInputFormatter(14),
-
-//   ],
-
-//   onChanged: (_) {
-
-//     if (_errorMessage != null ||
-//         _foundPatient != null) {
-
-//       setState(() {
-
-//         _errorMessage = null;
-
-//         _foundPatient = null;
-//         _foundPatientDoctor = null;
-//         _foundPrescription = null;
-
-//       });
-//     }
-//   },
-
-//   onFieldSubmitted: (_) => _searchPatient(),
-
-//   decoration: InputDecoration(
-
-//     labelText: 'Patient PPID / ABHA ID',
-
-//     hintText: 'Enter Patient PPID or ABHA ID',
-
-//     prefixIcon: const Icon(
-//       Icons.badge_outlined,
-//     ),
-
-//     suffixIcon: IconButton(
-
-//       tooltip: 'Scan QR Code',
-
-//       onPressed: _isSearching
-//           ? null
-//           : _scanQRCode,
-
-//       icon: const Icon(
-//         Icons.qr_code_scanner_rounded,
-//       ),
-
-//     ),
-
-//   ),
-
-// ),
-           
-
-
-//             const SizedBox(
-//               height: 16,
-//             ),
-
-
-            
-
-
-//             SizedBox(
-//               height: 50,
-//               child: FilledButton.icon(
-
-//                 onPressed: _isSearching
-//                     ? null
-//                     : _searchPatient,
-
-//                 icon: const Icon(
-//                   Icons.search_rounded,
-//                 ),
-
-//                 label: const Text(
-//                   'Search Patient',
-//                   style: TextStyle(
-//                     fontWeight: FontWeight.w700,
-//                   ),
-//                 ),
-//               ),
-//             ),
-
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-
-
-  //-------------------------------------------------------------------------
-  // PATIENT CARD
-  //-------------------------------------------------------------------------
-
-  Widget _buildPatientCard(
-    ThemeData theme,
-    Patient patient,
-  ) {
-
-    return Card(
-
-      elevation:
-          0,
-
-      child:
-          Padding(
-
-        padding:
-            const EdgeInsets.all(20),
-
-        child:
-            Column(
-
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
-
-          children: [
-
-            Row(
-
-              children: [
-
-                Container(
-
-                  width:
-                      52,
-
-                  height:
-                      52,
-
-                  decoration:
-                      BoxDecoration(
-
-                    color:
-                        theme.colorScheme.secondaryContainer,
-
-                    shape:
-                        BoxShape.circle,
-                  ),
-
-                  child:
-                      Icon(
-
-                    Icons.person_rounded,
-
-                    color:
-                        theme.colorScheme
-                            .onSecondaryContainer,
-                  ),
-                ),
-
-
-                const SizedBox(
-                  width: 14,
-                ),
-
-
-                Expanded(
-
-                  child:
-                      Column(
-
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                    children: [
-
-                      Text(
-
-                        _patientName(patient),
-
-                        maxLines:
-                            2,
-
-                        overflow:
-                            TextOverflow.ellipsis,
-
-                        style:
-                            theme.textTheme.titleMedium?.copyWith(
-
-                          fontWeight:
-                              FontWeight.w800,
-                        ),
-                      ),
-
-
-                      const SizedBox(
-                        height: 4,
-                      ),
-
-
-                      // Text(
-
-                      //   patient.ppid,
-
-                      //   style:
-                      //       theme.textTheme.bodyMedium?.copyWith(
-
-                      //     color:
-                      //         theme.colorScheme
-                      //             .primary,
-
-                      //     fontWeight:
-                      //         FontWeight.w700,
-                      //   ),
-                      // ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-
-            const SizedBox(
-              height: 20,
-            ),
-
-
-            const Divider(),
-
-
-            const SizedBox(
-              height: 12,
-            ),
-
-
-            _buildPatientDetail(
-              icon:
-                  Icons.calendar_today_outlined,
-
-              label:
-                  'Date of Birth',
-
-              value:
-                  _formatDate(
-                patient.dob,
-              ),
-            ),
-
-
-            const SizedBox(
-              height: 10,
-            ),
-
-
-            _buildPatientDetail(
-              icon:
-                  Icons.person_outline_rounded,
-
-              label:
-                  'Gender',
-
-              value:
-                  patient.gender,
-            ),
-
-
-            if (_hasValue(patient.mobile)) ...[
-
-              const SizedBox(
-                height: 10,
-              ),
-
-              _buildPatientDetail(
-                icon:
-                    Icons.phone_outlined,
-
-                label:
-                    'Mobile',
-
-                value:
-                    patient.mobile,
-              ),
-            ],
-
-
-            const SizedBox(
-              height: 20,
-            ),
-
-
-            SizedBox(
-
-              height:
-                  48,
-
-              child:
-                  FilledButton.icon(
-
-                onPressed:
-                    _selectPatient,
-
-                icon:
-                    const Icon(
-                  Icons.arrow_forward_rounded,
-                ),
-
-                label:
-                    const Text(
-                  'Continue with Patient',
-                ),
-              ),
-            ),
-          ],
+Widget _buildSearchTab(
+  ThemeData theme, {
+  required String label,
+  required String mode,
+}) {
+  final isSelected = _searchMode == mode;
+
+  return Expanded(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: _isSearching
+          ? null
+          : () => _switchSearchMode(mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(
+          vertical: 13,
+          horizontal: 3,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? theme.colorScheme.primary
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+            color: isSelected
+                ? theme.colorScheme.onPrimary
+                : theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
-    );
+    ),
+  );
+}
+void _switchSearchMode(String mode) {
+  if (_searchMode == mode || _isSearching) {
+    return;
   }
 
+  setState(() {
+    _searchMode = mode;
 
-  //-------------------------------------------------------------------------
-  // PATIENT DETAIL
-  //-------------------------------------------------------------------------
+    // Clear all search inputs.
+    _mobileController.clear();
+    _firstNameController.clear();
+    _middleNameController.clear();
+    _lastNameController.clear();
+    _dobController.clear();
+    _ppidController.clear();
 
-  Widget _buildPatientDetail({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
+    // Clear selected date.
+    _selectedDob = null;
 
-    return Row(
+    // Clear previous search results.
+    _demographicMatches.clear();
 
-      children: [
+    _foundPatient = null;
+    _foundPatientDoctor = null;
+    _foundPrescription = null;
 
-        Icon(
-          icon,
-          size: 20,
-        ),
-
-
-        const SizedBox(
-          width: 12,
-        ),
-
-
-        Text(
-          '$label: ',
-          style:
-              const TextStyle(
-            fontWeight:
-                FontWeight.w600,
-          ),
-        ),
+    // Clear previous error.
+    _errorMessage = null;
+  });
+}
 
 
-        Expanded(
 
-          child:
-              Text(
-            value,
-          ),
-        ),
-      ],
-    );
-  }
+  
+
+
+  
 
 
   //-------------------------------------------------------------------------
@@ -1961,230 +1579,5 @@ if (date == null) { return 'Not available'; }
 }
 
 
-// //=============================================================================
-// // PPID QR SCANNER
-// //=============================================================================
-// //
-// // This is deliberately kept private to the PatientSearchScreen.
-// //
-// // The scanner only has one responsibility:
-// //
-// //   Scan QR → return the scanned PPID.
-// //
-// // It does not search the backend itself.
-// //
-// //=============================================================================
 
-// class _PpidQrScannerScreen
-//     extends StatefulWidget {
-
-//   const _PpidQrScannerScreen();
-
-
-//   @override
-//   State<_PpidQrScannerScreen> createState() =>
-//       _PpidQrScannerScreenState();
-// }
-
-
-// //=============================================================================
-// // PPID QR SCANNER STATE
-// //=============================================================================
-
-// class _PpidQrScannerScreenState
-//     extends State<_PpidQrScannerScreen> {
-
-//   final MobileScannerController _scannerController =
-//       MobileScannerController();
-
-
-//   bool _hasScanned = false;
-
-
-//   @override
-//   void dispose() {
-
-//     _scannerController.dispose();
-
-//     super.dispose();
-//   }
-
-
-//   //-------------------------------------------------------------------------
-//   // HANDLE SCAN
-//   //-------------------------------------------------------------------------
-
-//   void _handleBarcode(
-//     BarcodeCapture capture,
-//   ) {
-
-//     if (_hasScanned) {
-//       return;
-//     }
-
-
-//     for (final barcode in capture.barcodes) {
-
-//       final value =
-//           barcode.rawValue?.trim();
-
-
-//       if (value == null ||
-//           value.isEmpty) {
-
-//         continue;
-//       }
-
-
-//       _hasScanned = true;
-
-
-//       _scannerController.stop();
-
-
-//       Navigator.of(context).pop(
-//         value,
-//       );
-
-
-//       return;
-//     }
-//   }
-
-
-//   //-------------------------------------------------------------------------
-//   // BUILD
-//   //-------------------------------------------------------------------------
-
-//   @override
-//   Widget build(BuildContext context) {
-
-//     final theme =
-//         Theme.of(context);
-
-
-//     return Scaffold(
-
-//       appBar:
-//           AppBar(
-
-//         title:
-//             const Text(
-//           'Scan Patient QR Code',
-//         ),
-//       ),
-
-
-//       body:
-//           Stack(
-
-//         fit:
-//             StackFit.expand,
-
-//         children: [
-
-//           MobileScanner(
-
-//             controller:
-//                 _scannerController,
-
-//             onDetect:
-//                 _handleBarcode,
-//           ),
-
-
-//           //===================================================================
-//           // SCANNER OVERLAY
-//           //===================================================================
-
-//           Center(
-
-//             child:
-//                 Container(
-
-//               width:
-//                   270,
-
-//               height:
-//                   180,
-
-//               decoration:
-//                   BoxDecoration(
-
-//                 border:
-//                     Border.all(
-//                   color:
-//                       theme.colorScheme.primary,
-//                   width:
-//                       3,
-//                 ),
-
-//                 borderRadius:
-//                     BorderRadius.circular(16),
-//               ),
-//             ),
-//           ),
-
-
-//           //===================================================================
-//           // INSTRUCTION
-//           //===================================================================
-
-//           Positioned(
-
-//             left:
-//                 24,
-
-//             right:
-//                 24,
-
-//             bottom:
-//                 48,
-
-//             child:
-//                 Container(
-
-//               padding:
-//                   const EdgeInsets.all(16),
-
-//               decoration:
-//                   BoxDecoration(
-
-//                 color:
-//                     Colors.black.withValues(
-//                   alpha: 0.70,
-//                 ),
-
-//                 borderRadius:
-//                     BorderRadius.circular(14),
-//               ),
-
-
-//               child:
-//                   const Text(
-
-//                 'Place the patient QR code inside the frame.',
-
-//                 textAlign:
-//                     TextAlign.center,
-
-//                 style:
-//                     TextStyle(
-//                   color:
-//                       Colors.white,
-
-//                   fontSize:
-//                       15,
-
-//                   fontWeight:
-//                       FontWeight.w600,
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
 
